@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
-import { portfolioProvider } from '../content/portfolio'
+import { usePortfolio } from '../content/publishedPortfolio'
 import type { Essence } from '../content/essences'
 import { Crest } from './Ornaments'
 import { PortfolioSection } from './PortfolioSection'
@@ -10,7 +10,7 @@ export function SacredArchive({ essence, claimed, reduced, dissolving, onClose, 
 }) {
   const panel = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  const section = portfolioProvider.getPortfolio().sections[essence.id]
+  const section = usePortfolio().sections[essence.id]
   useEffect(() => {
     const dialog = panel.current
     if (!dialog) return

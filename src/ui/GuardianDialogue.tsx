@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { guardianLines, masteredGuardianLines } from '../content/guardian'
+import { usePortfolio } from '../content/publishedPortfolio'
 
 export function GuardianDialogue({ reduced, onClose, mastered = false }: { reduced: boolean; onClose: (completed: boolean) => void; mastered?: boolean }) {
   const panel = useRef<HTMLDialogElement>(null)
   const action = useRef<HTMLButtonElement>(null)
   const [line, setLine] = useState(0)
   const [length, setLength] = useState(0)
-  const lines = mastered ? masteredGuardianLines : guardianLines
+  const name = usePortfolio().profile.displayName
+  const lines = mastered ? masteredGuardianLines : guardianLines.map((line, index) => index === 2
+    ? `Beyond these gates stand seven sacred pillars. Each holds a fragment of ${name}’s journey.` : line)
   const text = lines[line]
   const fullyRevealed = reduced || length >= text.length
 

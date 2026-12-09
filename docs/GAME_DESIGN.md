@@ -27,7 +27,7 @@ These checkpoints are the durable milestones. Dialogues, panels, and cinematics 
 | `palace-entered` | The visitor reaches the vestibule with the objective **Discover the Sacred Chamber**. The golden trail continues through the rear arch. |
 | `chamber` | First entry lights the floor, raises the pillars, and materializes the orbs. **View Orb** opens one Sacred Archive. **Claim Essence** saves the essence and awakens its designated body region. Visitors can claim in any order and revisit claimed archives. |
 | `chamber`, 7 of 7 | When the last transfer ends, the golden trail and marker lead to a charged central altar. The visitor must approach and select **Unlock Full Potential**. |
-| `chamber`, Ascension completed | The final cinematic reveals the faceless Master and opens the professional summary. Continue exploring in the armor, revisit archives, or speak with the guardian. Reopening the saved journey restores the settled Master and summary at a safe chamber position. |
+| `chamber`, Ascension completed | The final cinematic reveals the faceless Master and opens the professional summary. Continue exploring in the armor, revisit archives, or speak with the guardian. Reopening the saved journey restores the settled Master and summary at a safe chamber position. **Replay Ascension** runs the final cinematic again and returns to the summary. |
 
 Only one interaction or cinematic can own input at a time. Opening a panel or starting a cinematic clears held movement input and freezes player movement. Pause or closing a panel restores focus and clears input again so the player resumes from rest. Interactive content and reading time are never timed. Story beats, suggested hints, and subtitles are in [story and dialogue](STORY_AND_DIALOGUE.md).
 

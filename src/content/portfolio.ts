@@ -1,9 +1,9 @@
 import type { EssenceId } from './essences'
 
-type Media = { kind: 'image' | 'pdf'; src: string; label: string }
+export type Media = { kind: 'image' | 'pdf'; src: string; label: string }
 type Link = { href: string; label: string }
 
-type PortfolioEntry = {
+export type PortfolioEntry = {
   title: string
   context?: string
   dates?: string
@@ -13,13 +13,15 @@ type PortfolioEntry = {
   verification?: Link
 }
 
-type Project = {
+export type Project = {
   id: string
   name: string
   category: string
   role?: string
   status?: string
   overview: string
+  description?: string
+  featured?: boolean
   problem?: string
   solution?: string
   features: readonly string[]
@@ -45,15 +47,19 @@ export type PortfolioSectionData = {
 
 export type PortfolioContent = {
   schemaVersion: number
+  owner?: { id: string; username: string; updatedAt?: string; appearance: import('../features/realm/accountData').AvatarAppearance }
   academicHighlight?: { value: string; verification: 'reported' | 'verified' }
   profile: {
     displayName: string
     title: string
     tagline: string
+    biography?: string
     availability: string
     github: string
     linkedin: string
     email: string
+    photo?: string
+    websites?: readonly string[]
     resume?: { href: string; fileName: string }
   }
   sections: Record<EssenceId, PortfolioSectionData>

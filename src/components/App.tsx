@@ -12,8 +12,13 @@ import type { GraphicsTier } from '../utils/webgl'
 import { WorldBoundary } from './WorldBoundary'
 import { createWorldInput } from '../world/input'
 import { useSoundscape } from '../audio/useSoundscape'
+import { refreshPublishedPortfolio } from '../content/publishedPortfolio'
+import { realmUi } from '../features/realm/realmUi'
+import { OnlineRealmHud } from '../features/realm/OnlineRealmHud'
+import '../features/realm/realm.css'
 
 const JourneyCanvas = lazy(() => import('../scenes/JourneyCanvas'))
+const RealmPortal = lazy(() => import('../features/realm/RealmPortal'))
 const isPortfolio = () => /^#portfolio(?:-|$)/.test(window.location.hash)
 
 function Entrance({ onFailure }: { onFailure: () => void }) {
@@ -68,6 +73,7 @@ function Entrance({ onFailure }: { onFailure: () => void }) {
       {phase === 'arrival' ? (summaryOpen
         ? <PortfolioDashboard live={Boolean(graphics)} completed claimed={claimed} audioControl={audioControl}
             onContinue={() => journey.getState().continueExploring(run)}
+            onReplay={() => journey.getState().replayAscension(run)}
             onRestart={() => { if (window.confirm('Restart the journey and clear all acquired essences?')) journey.getState().restart() }} />
         : <Arrival reduced={reduced} input={input} audioControl={audioControl} />
       ) : <Landing audioControl={audioControl} onBegin={() => {
@@ -87,11 +93,32 @@ function Entrance({ onFailure }: { onFailure: () => void }) {
 export function App() {
   const [portfolioOpen, setPortfolioOpen] = useState(isPortfolio)
   const [fallback, setFallback] = useState(false)
+  const panel = useStore(realmUi, state => state.panel)
+
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void refreshPublishedPortfolio() }
+    refresh()
+    window.addEventListener('focus', refresh)
+    const timer = window.setInterval(refresh, 45_000)
+    return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer) }
+  }, [])
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+    const fragment = new URLSearchParams(window.location.hash.slice(1))
+    const kind = query.get('auth') ?? fragment.get('type') ?? ''
+    if (['verify','recovery','invite','signup','oauth'].includes(kind) || query.has('code')) {
+      realmUi.setState({ panel: 'account', recovery: kind === 'recovery' || kind === 'invite' })
+    }
+  }, [])
 
   useEffect(() => {
     function updateRoute() {
       const direct = isPortfolio()
-      if (direct) journey.getState().leave()
+      if (direct) {
+        journey.getState().leave()
+        realmUi.setState({ panel: null, target: null })
+      }
       else setFallback(false)
       setPortfolioOpen(direct)
     }
@@ -99,11 +126,21 @@ export function App() {
     return () => window.removeEventListener('hashchange', updateRoute)
   }, [])
 
+  useEffect(() => journey.subscribe((next, previous) => {
+    if (next.phase === 'landing' && previous.phase !== 'landing' && realmUi.getState().online) {
+      void import('../features/multiplayer/onlineRealm').then(({ stopOnline }) => stopOnline())
+    }
+  }), [])
+
   const openFallback = useCallback(() => {
     setFallback(true)
     setPortfolioOpen(true)
     window.location.hash = 'portfolio'
   }, [])
 
-  return portfolioOpen ? <PortfolioView fallback={fallback} /> : <Entrance onFailure={openFallback} />
+  return <>
+    {portfolioOpen ? <PortfolioView fallback={fallback} /> : <Entrance onFailure={openFallback} />}
+    <OnlineRealmHud />
+    {panel && <Suspense fallback={null}><RealmPortal /></Suspense>}
+  </>
 }

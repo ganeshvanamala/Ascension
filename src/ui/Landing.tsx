@@ -1,6 +1,6 @@
 import { useStore } from 'zustand'
 import type { ReactNode } from 'react'
-import { portfolioProvider } from '../content/portfolio'
+import { usePortfolio } from '../content/publishedPortfolio'
 import { journey } from '../state/journey'
 import type { MotionPreference } from '../state/persistence'
 import { Crest } from './Ornaments'
@@ -20,6 +20,7 @@ export function MotionControl() {
 }
 
 export function Landing({ audioControl, onBegin }: { audioControl: ReactNode; onBegin: () => void }) {
+  const { profile } = usePortfolio()
   const phase = useStore(journey, (state) => state.phase)
   const checkpoint = useStore(journey, (state) => state.checkpoint)
   const notice = useStore(journey, (state) => state.notice)
@@ -27,7 +28,7 @@ export function Landing({ audioControl, onBegin }: { audioControl: ReactNode; on
   return (
     <div className="landing-ui" inert={crossing}>
       <header className="landing-header">
-        <div className="identity"><Crest /><div><span>{portfolioProvider.getPortfolio().profile.displayName}</span><small>Portfolio</small></div></div>
+        <div className="identity"><Crest /><div><span>{profile.displayName}</span><small>Portfolio</small></div></div>
         <div className="world-preferences">{audioControl}<MotionControl /></div>
       </header>
       <div className="landing-copy">

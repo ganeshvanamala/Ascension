@@ -53,6 +53,7 @@ export function createJourneyStore(port = storage) {
     clearAwakening: (run: number, essence: EssenceId) => void
     clearFeedback: (run: number) => void
     openSummary: (run: number) => void
+    replayAscension: (run: number) => void
     continueExploring: (run: number) => void
     rotateMaster: (run: number, radians: number) => void
     resetMasterView: (run: number) => void
@@ -89,11 +90,9 @@ export function createJourneyStore(port = storage) {
       if (get().phase !== 'crossing' || get().sceneRun !== run) return
       const { checkpoint: existing, chamberRevealed, tutorialCompleted, ascended } = get()
       const checkpoint = existing === 'new' ? 'courtyard' : existing
-      const restoreChamber = existing === 'chamber' && !chamberRevealed
-      const savedArrival = (existing !== 'new' && !restoreChamber) || writeSave(port, journeyKey, {
-        checkpoint, tutorialCompleted: tutorialCompleted || undefined, chamberRevealed: restoreChamber || undefined,
-      })
-      set({ phase: 'arrival', checkpoint, summaryOpen: ascended, chamberRevealed: chamberRevealed || restoreChamber, ...(savedArrival ? {} : { notice: sessionOnly }) })
+      const sequence = checkpoint === 'chamber' && !chamberRevealed ? 'chamber-reveal' : null
+      const savedArrival = existing !== 'new' || writeSave(port, journeyKey, { checkpoint, tutorialCompleted: tutorialCompleted || undefined })
+      set({ phase: 'arrival', checkpoint, sequence, summaryOpen: ascended, ...(savedArrival ? {} : { notice: sessionOnly }) })
     },
     leave: () => set(({ sceneRun }) => ({ phase: 'landing', worldReady: false, sceneRun: sceneRun + 1, guide: 'en-route',
       sequence: null, interaction: null, feedback: null, activeEssence: null, awakening: null, summaryOpen: false, masterTurn: 0 })),
@@ -211,6 +210,11 @@ export function createJourneyStore(port = storage) {
         set({ summaryOpen: true, interaction: null, awakening: null, masterTurn: 0 })
       }
     },
+    replayAscension: (run) => {
+      const { phase, sceneRun, sequence, ascended, summaryOpen } = get()
+      if (phase !== 'arrival' || sceneRun !== run || sequence || !ascended || !summaryOpen) return
+      set({ sequence: 'ascension', summaryOpen: false, interaction: null, awakening: null, masterTurn: 0 })
+    },
     continueExploring: (run) => {
       const { phase, sceneRun, summaryOpen } = get()
       if (phase === 'arrival' && sceneRun === run && summaryOpen) set({ summaryOpen: false, masterTurn: 0 })
@@ -232,4 +236,12 @@ export function createJourneyStore(port = storage) {
   }))
 }
 
-export const journey = createJourneyStore()
+export let journey = createJourneyStore()
+
+export function initializePersonalJourney(ownerId: string) {
+  const keyFor = (key: string) => key === journeyKey ? `${journeyKey}.${ownerId}` : key
+  journey = createJourneyStore({
+    getItem: key => storage.getItem(keyFor(key)),
+    setItem: (key, value) => storage.setItem(keyFor(key), value),
+  })
+}

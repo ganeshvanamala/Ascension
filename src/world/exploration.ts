@@ -70,13 +70,21 @@ export function createExploration() {
     altarCharge: 0,
   }
 
+  function relocateWithCamera(position: Position, narrow: boolean, open: boolean) {
+    player.relocate(position, open)
+    rig = createFollowCamera(position)
+    state.view = rig.update(position, 0, false, narrow, open)
+    state.handoff = 1
+  }
+
   function restore(checkpoint: Checkpoint, narrow: boolean, ascended = false) {
     if (checkpoint !== 'palace-entered' && checkpoint !== 'chamber') return
     const position = checkpoint === 'chamber' ? { ...(ascended ? altarApproach : chamberEntrance), y: stairTop } : vestibuleSpawn
-    player.relocate(position, true)
-    rig = createFollowCamera(position)
-    state.view = rig.update(position, 0, false, narrow, true)
-    state.handoff = 1
+    relocateWithCamera(position, narrow, true)
+  }
+
+  function returnToCourtyard(narrow: boolean, checkpoint: Checkpoint) {
+    relocateWithCamera(spawn, narrow, gateIsOpen(checkpoint))
   }
 
   function update(dt: number, input: WorldInput, reduced: boolean, narrow: boolean,
@@ -134,7 +142,7 @@ export function createExploration() {
       Math.hypot(oldX - state.view.eye.x, oldY - state.view.eye.y, oldZ - state.view.eye.z) > 0.004
   }
 
-  return { player, state, update, restore }
+  return { player, state, update, restore, returnToCourtyard }
 }
 
 export type Exploration = ReturnType<typeof createExploration>

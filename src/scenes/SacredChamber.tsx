@@ -10,6 +10,7 @@ import { buildAltarSymbol, buildDormantAltar, buildPedestal, buildPedestalGlyph,
 import { GeometryBatch } from '../models/geometryBatch'
 import { lightVeilFragment, lightVeilVertex, templeShaftFragment } from '../shaders/atmosphere'
 import { journey } from '../state/journey'
+import { gateIsOpen } from '../state/persistence'
 import { makeRandom } from '../utils/random'
 import { chamber, pedestals } from '../world/chamber'
 import { stairTop } from '../world/courtyard'
@@ -137,7 +138,7 @@ function SacredPedestal({ pedestal, index, base, glyph, band, exploration, reduc
 
   return (
     <group position={[x, stairTop, z]} rotation-y={angle + Math.PI} name={`pedestal-${essence.id}`}>
-      <group ref={stone} visible={false}>
+      <group ref={stone} name={`stone-${essence.id}`} visible={false}>
         <primitive object={model} dispose={null} />
         <primitive object={glyph} dispose={null} />
         <mesh position-y={1.837} rotation-x={Math.PI / 2}>
@@ -206,8 +207,8 @@ export function SacredChamber({ palette, exploration, reduced, low }: { palette:
   useEffect(() => art.dispose, [art])
   useFrame(() => {
     const progress = revealProgress(exploration)
-    if (chamberGroup.current) chamberGroup.current.visible = exploration.player.position.z < -8
-    const { sequence, ascended, claimedOrbIds } = journey.getState()
+    const { checkpoint, sequence, ascended, claimedOrbIds } = journey.getState()
+    if (chamberGroup.current) chamberGroup.current.visible = gateIsOpen(checkpoint) && exploration.player.position.z < -10.5
     const fullyCharged = claimedOrbIds.length === pedestals.length
     const final = sequence === 'ascension' ? ascensionFrame(exploration.state.sequenceProgress, reduced) : null
     art.gold.color.copy(dormantGold).lerp(revealedGold, ease(0.1, 0.46, progress))

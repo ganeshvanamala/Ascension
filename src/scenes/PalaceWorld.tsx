@@ -23,23 +23,30 @@ import { journey } from '../state/journey'
 import { gateIsOpen } from '../state/persistence'
 import { altarApproach, insideChamber } from '../world/chamber'
 import { essences } from '../content/essences'
+import { useStore } from 'zustand'
+import { realmUi } from '../features/realm/realmUi'
+import { RealmKeyEffect, RealmVisitors } from './RealmVisitors'
 
 const markerPosition: Point = [-3.72, 6.13, -9.06]
 
 function createEnvironment() {
   const palette = createPalaceMaterials()
-  const batch = new GeometryBatch()
+  const landscape = new GeometryBatch()
+  const architecture = new GeometryBatch()
+  const approach = new GeometryBatch()
   const nearChamber = new GeometryBatch()
-  buildTerrain(batch, nearChamber)
-  buildValley(batch)
-  buildApproach(batch)
-  buildPalace(batch)
-  const group = batch.build(palette.materials)
+  buildTerrain(landscape, nearChamber)
+  buildValley(landscape)
+  buildApproach(approach)
+  buildPalace(architecture)
+  const mountains = landscape.build(palette.materials)
+  const facade = architecture.build(palette.materials)
+  const pavement = approach.build(palette.materials)
   const chamberBackdrop = nearChamber.build(palette.materials)
   const statues = new GeometryBatch()
   for (const { x, z, scale, base } of sentinels) buildSentinel(statues, x, z, scale, base)
   const entranceStatues = statues.build(palette.materials)
-  for (const child of [...group.children, ...entranceStatues.children]) {
+  for (const child of [...facade.children, ...pavement.children, ...entranceStatues.children]) {
     child.receiveShadow = true
     child.castShadow = ['masonry', 'weathered', 'bevel', 'statue', 'statueTrim', 'dark'].includes(child.name)
   }
@@ -48,8 +55,10 @@ function createEnvironment() {
     buildFlank(terrain, side)
     return { side, geometry: terrain.build(palette.materials) }
   })
-  return { group, chamberBackdrop, entranceStatues, flanks, palette: palette.materials, dispose: () => {
-    for (const scene of [group, chamberBackdrop, entranceStatues, ...flanks.map(({ geometry }) => geometry)]) scene.traverse((child) => { if (child instanceof Mesh) child.geometry.dispose() })
+  return { mountains, facade, pavement, chamberBackdrop, entranceStatues, flanks, palette: palette.materials, dispose: () => {
+    for (const scene of [mountains, facade, pavement, chamberBackdrop, entranceStatues, ...flanks.map(({ geometry }) => geometry)]) {
+      scene.traverse((child) => { if (child instanceof Mesh) child.geometry.dispose() })
+    }
     palette.dispose()
   } }
 }
@@ -184,9 +193,13 @@ export const PalaceWorld = memo(function PalaceWorld({ reduced, low, guidance, e
   reduced: boolean; low: boolean; guidance: React.RefObject<boolean>; exploration: Exploration; playing: boolean; debug: boolean
 }) {
   const environment = useMemo(createEnvironment, [])
+  const online = useStore(realmUi, state => state.online)
+  const courtyard = useRef<Group>(null)
   useEffect(() => environment.dispose, [environment])
   useFrame(() => {
-    environment.chamberBackdrop.visible = !playing || !insideChamber(exploration.player.position)
+    const position = exploration.player.position
+    environment.chamberBackdrop.visible = !playing || !insideChamber(position)
+    if (courtyard.current) courtyard.current.visible = !playing || position.z > -27.5
   })
   return (
     <>
@@ -198,16 +211,22 @@ export const PalaceWorld = memo(function PalaceWorld({ reduced, low, guidance, e
       <directionalLight position={[-21, 13, -23]} color="#a2bdfa" intensity={1.36} />
       <directionalLight position={[31, 14, -30]} color="#ffc087" intensity={2.12} />
       <pointLight position={[0, 7.7, -6.6]} color="#ffb658" intensity={153} distance={20} decay={2} />
-      <primitive object={environment.group} dispose={null} />
+      <primitive object={environment.facade} dispose={null} />
       <primitive object={environment.chamberBackdrop} dispose={null} />
       <PalaceGate palette={environment.palette} exploration={exploration} playing={playing} reduced={reduced} />
-      {environment.flanks.map(({ side, geometry }) => <primitive key={side} object={geometry} position-x={playing ? side * 12 : 0} dispose={null} />)}
+      <group ref={courtyard}>
+        <primitive object={environment.mountains} dispose={null} />
+        {environment.flanks.map(({ side, geometry }) => <primitive key={side} object={geometry} position-x={playing ? side * 12 : 0} dispose={null} />)}
+        {playing && <CourtyardDetails palette={environment.palette} reduced={reduced} />}
+      </group>
+      <primitive object={environment.pavement} dispose={null} />
       <primitive object={environment.entranceStatues} visible={!playing} dispose={null} />
       <Atmosphere reduced={reduced || low} />
       {playing && <>
-        <CourtyardDetails palette={environment.palette} reduced={reduced} />
         <AncientGuardian palette={environment.palette} exploration={exploration} reduced={reduced} />
         <SacredChamber palette={environment.palette} exploration={exploration} reduced={reduced} low={low} />
+        <RealmKeyEffect reduced={reduced || low} />
+        {online && <RealmVisitors reduced={reduced} />}
         {import.meta.env.DEV && debug && <ColliderDebug exploration={exploration} />}
       </>}
       <LearnerAvatar exploration={exploration} reduced={reduced} still={reduced || low} playing={playing} palette={environment.palette} />

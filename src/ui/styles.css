@@ -81,6 +81,16 @@ h1:focus { outline: none; }
 .entrance--arrival .scene-shading {
   background: linear-gradient(0deg, #110d15d9, transparent 19%, transparent 75%, #0e0d129b);
 }
+.entrance--arrival::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  background: #16121a;
+  animation: checkpoint-fade .52s ease-out both;
+}
+@keyframes checkpoint-fade { from { opacity: var(--return-veil, 0); } to { opacity: 0; } }
 
 .engraved-frame {
   pointer-events: none;
@@ -201,6 +211,12 @@ h1:focus { outline: none; }
 .sound-control:hover { border-color: #d1a867; }
 .ascension-sound { position: absolute; inset: 24px 24px auto auto; z-index: 2; pointer-events: auto; }
 .dashboard-topbar > .sound-control { align-self: center; }
+.realm-access { position: absolute; top: clamp(116px, 19vh, 160px); left: clamp(24px, 4.4vw, 75px); z-index: 4; pointer-events: auto; }
+.realm-access p { max-width: 260px; margin: 4px 0 0; padding: 5px 8px; background: #201728; }
+@media (max-width: 600px) {
+  .realm-access { top: 75px; left: 23px; }
+  .realm-access .content-button { min-height: 36px; padding: 5px 9px; }
+}
 
 .landing-copy {
   width: fit-content;
@@ -489,12 +505,13 @@ h1:focus { outline: none; }
 .arrival-ui--still .awakening-notice, .arrival-ui--still .sacred-archive { animation: none; }
 .summary-button { border-color: #d9b16f; background: #20151ded; }
 .ascension-ui { animation: none; }
-.ascension-veil { position: absolute; inset: 0; background: #130b21; animation: ascension-dim 13.6s ease both; }
+.ascension-veil { position: absolute; inset: 0; background: #130b21; opacity: var(--ascension-veil, 0); }
 .ascension-title {
   position: absolute; inset: auto 0 max(70px, 7.5vh); z-index: 3; max-width: min(620px, 91vw);
-  margin: 0 auto; padding: 17px 18px 15px; text-align: center; color: #ffe6b4; visibility: hidden;
+  margin: 0 auto; padding: 17px 18px 15px; text-align: center; color: #ffe6b4;
   background: linear-gradient(90deg, transparent, #170e1bdc 18%, #170e1bf1 50%, #170e1bdc 82%, transparent);
-  animation: ascension-title-show 1s ease both 8.65s;
+  opacity: var(--ascension-title, 0);
+  transform: translateY(calc((1 - var(--ascension-title, 0)) * 9px));
 }
 .ascension-title h1 { font: 650 clamp(2.1rem, 6vw, 4.1rem)/.98 var(--display); margin: 8px 0; text-transform: uppercase; letter-spacing: .095em; text-shadow: 0 0 22px #ed9d4a88; }
 .ascension-title h2 { margin: 12px 0 4px; font: 600 clamp(.92rem, 3.1vw, 1.44rem)/1.08 var(--display); letter-spacing: .14em; }
@@ -502,10 +519,7 @@ h1:focus { outline: none; }
 .ascension-title .ascension-subtitle, .ascension-title blockquote { font: italic 550 clamp(.84rem, 2.4vw, 1.06rem)/1.15 var(--display); }
 .ascension-title blockquote { margin: 11px 0; }
 .ascension-ui .chamber-skip { bottom: max(15px, 3vh); }
-.ascension-ui--still .ascension-veil { animation: none; opacity: 0; }
-.ascension-ui--still .ascension-title { animation-delay: .24s; animation-duration: .30s; }
-@keyframes ascension-dim { 0%, 100% { opacity: 0; } 24%, 58% { opacity: .38; } 79% { opacity: .09; } }
-@keyframes ascension-title-show { from { visibility: hidden; opacity: 0; transform: translateY(9px); } to { visibility: visible; opacity: 1; transform: none; } }
+.ascension-ui--still .ascension-title { transform: none; }
 @keyframes archive-open { from { opacity: 0; transform: translateX(10px); clip-path: inset(9% 0 12% 12%); } to { opacity: 1; transform: none; clip-path: inset(0); } }
 @keyframes archive-dissolve { to { opacity: 0; transform: scale(.985); clip-path: inset(14% 0 14% 0); } }
 @keyframes awakening-appear { from { opacity: 0; transform: translateX(-7px); clip-path: inset(0 45% 0 -9px); } to { opacity: 1; transform: none; clip-path: inset(-22px); } }

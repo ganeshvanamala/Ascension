@@ -1,0 +1,147 @@
+import { useMemo, useEffect, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { CanvasTexture, Color, DoubleSide, Group, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import { useStore } from 'zustand'
+import { buildLearner } from '../models/learner'
+import { damp, dampAngle } from '../world/playerMotor'
+import { localPose, realmWorld, remotePoses, realmKeyRock } from '../features/multiplayer/realmWorld'
+import type { RealmSeeker } from '../features/multiplayer/realmWorld'
+import type { AvatarAppearance } from '../features/realm/accountData'
+import { realmUi } from '../features/realm/realmUi'
+import { groundAt } from '../world/collision'
+
+function makeLabel(name: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 106
+  const context = canvas.getContext('2d')
+  if (context) {
+    context.font = '600 40px Georgia'
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillStyle = '#201321de'
+    const width = Math.min(512, context.measureText(name).width + 57)
+    context.fillRect((512 - width) / 2, 16, width, 74)
+    context.strokeStyle = '#a47b4f'
+    context.strokeRect((514 - width) / 2, 17, width - 2, 72)
+    context.fillStyle = '#ffe0a2'
+    context.fillText(name, 256, 55, 453)
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
+type Rig = ReturnType<typeof buildLearner>
+const accent = { gold: '#d3a467', silver: '#b5c4d8', jade: '#5aa595' }
+
+function SeekerFigure({ rig, person, avatar, self = false, reduced }: {
+  rig: Rig; person?: RealmSeeker; avatar: AvatarAppearance; self?: boolean; reduced: boolean
+}) {
+  const group = useRef<Group>(null)
+  const arms = useRef<(Group | null)[]>([])
+  const legs = useRef<(Group | null)[]>([])
+  const mantle = useRef<Group>(null)
+  const wasVisible = useRef(false)
+  const name = person?.name || avatar.name || 'Seeker'
+  const colors = useMemo(() => {
+    const cloth = (color: string) => new MeshStandardMaterial({ color, roughness: 0.83, side: DoubleSide })
+    return { robe: cloth(avatar.robe), cloak: cloth(avatar.cloak),
+      accent: cloth(accent[avatar.accent]), face: cloth('#0b090e') }
+  }, [avatar.robe, avatar.cloak, avatar.accent])
+  const label = useMemo(() => makeLabel(name), [name])
+  useEffect(() => () => { for (const material of Object.values(colors)) material.dispose() }, [colors])
+  useEffect(() => () => label.dispose(), [label])
+  useFrame(({ clock }, delta) => {
+    const root = group.current
+    if (!root) return
+    const sample = person && remotePoses.get(person.id)
+    const packet = sample && performance.now() - sample.at < 2500 && sample.packet.visible ? sample.packet : undefined
+    const position = self ? (localPose.visible ? localPose.position : undefined) : person?.offline ? person.position : packet
+    root.visible = Boolean(position)
+    if (!position) { wasVisible.current = false; return }
+    const dt = Math.min(0.11, delta)
+    const angle = self ? localPose.yaw : packet?.yaw ?? -0.4
+    const interpolate = wasVisible.current && !self
+    root.position.set(
+      interpolate ? damp(root.position.x, position.x, 12, dt) : position.x,
+      interpolate ? damp(root.position.y, position.y, 12, dt) : position.y,
+      interpolate ? damp(root.position.z, position.z, 12, dt) : position.z,
+    )
+    root.rotation.y = interpolate ? dampAngle(root.rotation.y, angle, 13, dt) : angle
+    wasVisible.current = true
+    const gait = self ? localPose.gait : packet?.gait
+    const t = clock.elapsedTime
+    const stride = gait === 'run' ? 0.72 : gait === 'walk' ? 0.36 : 0
+    const speed = gait === 'run' ? 10 : 6
+    for (let i = 0; i < 2; i++) {
+      const swing = Math.sin(t * speed + i * Math.PI) * stride
+      if (arms.current[i]) arms.current[i]!.rotation.x = swing * 0.77
+      if (legs.current[i]) legs.current[i]!.rotation.x = -swing
+    }
+    if (mantle.current) mantle.current.rotation.x = reduced ? 0 : 0.009 * Math.sin(t * 1.2) + stride * 0.07
+  })
+  return <group ref={group} visible={false}>
+    <group scale={avatar.preset === 'warden' ? [1.11,1.04,1.06] : avatar.preset === 'scribe' ? [0.92,0.98,0.94] : 1}>
+      <mesh geometry={rig.face} material={colors.face} dispose={null} />
+      <mesh geometry={rig.hood.cloth} material={colors.cloak} dispose={null} />
+      <mesh geometry={rig.hood.piping} material={colors.accent} dispose={null} />
+      <mesh geometry={rig.torso} material={colors.robe} dispose={null} />
+      <mesh geometry={rig.belt} material={colors.cloak} dispose={null} />
+      <mesh geometry={rig.clasp} material={colors.accent} dispose={null} />
+      <group ref={mantle}>
+        <mesh geometry={rig.mantle} material={avatar.preset === 'scribe' ? colors.accent : colors.cloak} dispose={null} />
+        <mesh geometry={rig.cloak} material={colors.cloak} dispose={null} />
+      </group>
+      {[-1, 1].map((side, i) => <group key={side} ref={node => { arms.current[i] = node }} position={[side * 0.273, 1.514, 0]} rotation-z={side * 0.14}>
+        <mesh geometry={rig.upperArm} material={colors.robe} dispose={null} />
+        <group position-y={-0.29}><mesh geometry={rig.forearm} material={colors.robe} dispose={null} />
+          <mesh geometry={rig.gloves} material={colors.cloak} dispose={null} /></group>
+      </group>)}
+      {[-1, 1].map((side, i) => <group key={side} ref={node => { legs.current[i] = node }} position={[side * 0.126, 0.95, 0]}>
+        <mesh geometry={rig.thigh} material={colors.robe} dispose={null} />
+        <group position-y={-0.42}><mesh geometry={rig.shin} material={colors.robe} dispose={null} />
+          <mesh geometry={rig.boots} material={colors.cloak} dispose={null} /></group>
+      </group>)}
+    </group>
+    {!self && <sprite position={[0, 2.48, 0]} scale={[2.8, 0.58, 1]}>
+      <spriteMaterial map={label} transparent depthWrite={false} toneMapped={false} />
+    </sprite>}
+  </group>
+}
+
+export function RealmVisitors({ reduced }: { reduced: boolean }) {
+  const { seekers, local } = useStore(realmWorld)
+  const rig = useMemo(buildLearner, [])
+  useEffect(() => () => {
+    const { hood, ...pieces } = rig
+    hood.cloth.dispose(); hood.piping.dispose()
+    for (const piece of Object.values(pieces)) piece.dispose()
+  }, [rig])
+  return <>
+    {local && <SeekerFigure rig={rig} avatar={local} self reduced={reduced} />}
+    {seekers.map(person => <SeekerFigure key={person.id} rig={rig} person={person} avatar={person.avatar} reduced={reduced} />)}
+  </>
+}
+
+const keyGold = new Color('#ffc36b')
+
+export function RealmKeyEffect({ reduced }: { reduced: boolean }) {
+  const panel = useStore(realmUi, state => state.panel)
+  const key = useRef<Group>(null)
+  useFrame(({ clock }) => {
+    if (key.current) {
+      key.current.rotation.y = reduced ? 0 : clock.elapsedTime * 0.72
+      key.current.position.y = 0.99 + (reduced ? 0 : Math.sin(clock.elapsedTime * 2) * 0.07)
+    }
+  })
+  if (panel !== 'key') return null
+  return <group position={[realmKeyRock.x, groundAt(realmKeyRock.x, realmKeyRock.z), realmKeyRock.z]}>
+    <group ref={key} position-y={0.99}>
+      <mesh position-y={0.19}><torusGeometry args={[0.14, 0.021, 7, 24]} /><meshBasicMaterial color={keyGold} toneMapped={false} /></mesh>
+      <mesh position-y={-0.075}><boxGeometry args={[0.047, 0.31, 0.043]} /><meshBasicMaterial color={keyGold} toneMapped={false} /></mesh>
+      <mesh position={[0.062,-0.20,0]}><boxGeometry args={[0.14, 0.047, 0.045]} /><meshBasicMaterial color={keyGold} toneMapped={false} /></mesh>
+      <pointLight color={keyGold} intensity={4.3} distance={3} decay={2} />
+    </group>
+  </group>
+}

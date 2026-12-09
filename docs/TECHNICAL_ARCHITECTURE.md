@@ -34,6 +34,8 @@ Scene definitions supply a spawn and camera pose per checkpoint, simple walk sur
 
 ## Progression and persistence
 
+Phase 8.1 resolves the published owner before the journey mounts. Public Seeker progress uses `ascension.journey.<owner-id>`. Private preview has a separate key, and the original portfolio retains the legacy key. [Personalized realm architecture](PHASE_8_1.md)
+
 The store maintains one canonical, versioned journey snapshot with `checkpoint`, `claimedOrbIds`, and `tutorialCompleted`. Store preferences separately with `audioEnabled`, `subtitlesEnabled`, and `motionPreference` (`system`, `reduced`, or `full`). Default to audio off, subtitles on, and system motion. Use separate namespaced storage keys such as `ascension.journey` and `ascension.settings` and persist only validated snapshots. Keep current dialogue line, modal, active target, camera pose, computed orb palette, and animation time in memory.
 
 | Transition | Commit and recovery contract |
@@ -42,9 +44,9 @@ The store maintains one canonical, versioned journey snapshot with `checkpoint`,
 | Guardian dialogue | Commit `guardian-briefed` on the first **Finish Dialogue** or **Skip Dialogue** and play the blessing once. An early exit keeps the prior checkpoint. Reload during the blessing preserves permission with the gate closed. |
 | Doors | Commit `doors-open` after the doorway is passable. Closing the page earlier retains `guardian-briefed`. Resume sets door geometry and colliders directly from the checkpoint. |
 | Vestibule | Commit `palace-entered` on crossing the open gate from outside. Resume at a safe vestibule spawn. |
-| Chamber | Commit `chamber` at the inner threshold and save `chamberRevealed` when the cinematic finishes or is skipped. Continue from a safe chamber spawn with settled pillars. An interrupted reveal settles on resume. |
+| Chamber | Commit `chamber` at the inner threshold and save `chamberRevealed` when the cinematic finishes or is skipped. Continue from a safe chamber spawn with settled pillars after completion. An interrupted reveal restarts from that spawn. |
 | Orb claim | Accept only an unclaimed, canonical ID from the currently open eligible panel. Save the new collection before playing the transfer. A second activation is a no-op. Resume reconstructs every earned accent. |
-| Altar | Accept only in the altar zone with seven unique IDs and no active blocking sequence. Commit `ascensionCompleted` on activation and open the summary after the cinematic, skip, or reload. |
+| Altar | Accept only in the altar zone with seven unique IDs and no active blocking sequence. Commit `ascensionCompleted` on activation and open the summary after the cinematic, skip, or reload. The summary can replay the same cinematic without touching the save. |
 | Restart | After confirmation, close transient UI and cancel scene work, reset the entire journey snapshot to `new`, and retain the independent preferences. Return to landing with **Enter the Journey**. |
 
 Hydrate and validate before offering **Continue Journey**. Normalize duplicate and unknown orb IDs, discard claims before `chamber`, and restore an `awakened` save missing any claim to `chamber`. Migrate supported older versions explicitly. For unsupported or corrupt saves show a recovery message and use a fresh in-memory state. Preserve an unfamiliar newer save until the visitor chooses to replace it. Catch disabled storage or quota errors, keep the session working in memory, and tell the visitor when this run cannot be resumed after closing. Write only at milestone or preference changes. Treat the browser and origin as the save boundary, with a single active journey tab as the supported model. Detect a changed journey snapshot from another tab and ask the stale tab to reload before making further durable changes. Simultaneous writes remain subject to browser last-write behavior.
@@ -75,6 +77,7 @@ Cinematic finish, skip, and reduced-motion paths use the same idempotent complet
 ## Phase 6 Ascension and dashboard
 
 - Version five saves `ascensionCompleted` alongside the seven validated IDs when the completed altar interaction begins. Normal completion and skip share the same summary transition. A reload restores the settled Master and opens the summary at the safe altar approach.
+- The entrance uses a composited push on the software graphics tier and a live camera move on standard graphics. Interactive cinematics advance from rendered frames and cap progress across a stalled frame. Hidden tabs pause the clocks. The final title, lighting, and animation share the render timeline.
 - The cinematic applies lift only to the rendered avatar. The movement motor and collision capsule stay grounded. The scene reuses the camera and the existing articulated rig for the layered procedural armor. Seven bounded ribbon meshes handle the altar charge and summoning.
 - The summary displays the live journey canvas. On narrow layouts the canvas follows the bounds of the preview panel. The preview rotates the rendered Master without changing the player pose or creating another WebGL context. The direct portfolio uses CSS miniature orbs, and both views reuse the same portfolio renderer and provider.
 

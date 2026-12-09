@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { entranceFrame } from '../src/animations/entrance.ts'
+import { createCinematicClock } from '../src/animations/cinematicClock.ts'
 import { createJourneyStore } from '../src/state/journey.ts'
 import { journeyKey } from '../src/state/persistence.ts'
 import { awakeningRegions } from '../src/world/awakening.ts'
@@ -82,6 +83,22 @@ test('reduced motion uses one dissolve without camera travel, streaks, or flash'
   }
   assert.equal(entranceFrame(0.72, false).arrival, true)
   assert.equal(entranceFrame(0.72, false).flash, 1)
+  const resumed = entranceFrame(0.6, false, true)
+  assert.ok(resumed.streaks > 0 && resumed.push > 0 && resumed.dissolve > 0)
+  assert.equal(resumed.flash, 0)
+})
+
+test('cinematic progress samples rendered frames and keeps its position through a render stall or hidden tab', () => {
+  const clock = createCinematicClock()
+  assert.equal(clock.frame(5000, 2000), 0)
+  assert.equal(clock.frame(5200, 2000), 0.1)
+  const afterStall = clock.frame(8500, 2000)
+  assert.ok(afterStall > 0.1 && afterStall < 0.25)
+  clock.pause()
+  assert.equal(clock.frame(30000, 2000), afterStall)
+  assert.ok(clock.frame(30100, 2000) > afterStall)
+  clock.reset()
+  assert.equal(clock.frame(30500, 2000), 0)
 })
 
 test('the courtyard tutorial upgrades a version one save without storing transforms', () => {
@@ -169,8 +186,8 @@ test('discovery and reveal save independently and closing an archive leaves prog
   resumed().ready(0)
   resumed().begin()
   resumed().arrive(0)
-  assert.equal(resumed().chamberRevealed, true)
-  assert.equal(resumed().sequence, null)
+  assert.equal(resumed().chamberRevealed, false)
+  assert.equal(resumed().sequence, 'chamber-reveal')
   getState().finishSequence(0, 'chamber-reveal')
   getState().enterChamber(0)
   const settled = port.getItem(journeyKey)!
@@ -257,6 +274,15 @@ test('only an explicit complete altar interaction commits Ascension and restores
   restored().begin()
   restored().arrive(0)
   assert.equal(restored().summaryOpen, true)
+  const completedSave = port.getItem(journeyKey)
+  restored().replayAscension(1)
+  assert.equal(restored().summaryOpen, true)
+  restored().replayAscension(0)
+  assert.equal(restored().sequence, 'ascension')
+  assert.equal(restored().summaryOpen, false)
+  restored().finishSequence(0, 'ascension')
+  assert.equal(restored().summaryOpen, true)
+  assert.equal(port.getItem(journeyKey), completedSave)
   eligible().finishSequence(0, 'ascension')
   assert.equal(eligible().summaryOpen, true)
   eligible().rotateMaster(0, Math.PI * 1.6)

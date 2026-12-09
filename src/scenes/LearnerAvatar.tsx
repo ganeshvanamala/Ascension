@@ -14,6 +14,7 @@ import { journey } from '../state/journey'
 import { easeBetween } from '../world/awakening'
 import type { EssenceId } from '../content/essences'
 import { ascensionFrame } from '../world/ascension'
+import { localPose } from '../features/multiplayer/realmWorld'
 
 export function LearnerAvatar({ exploration, reduced, still, playing, palette }: {
   exploration: Exploration; reduced: boolean; still: boolean; playing: boolean; palette: ReturnType<typeof createPalaceMaterials>['materials']
@@ -58,6 +59,7 @@ export function LearnerAvatar({ exploration, reduced, still, playing, palette }:
   useFrame(({ clock }, delta) => {
     const avatar = root.current
     if (!avatar) return
+    avatar.visible = !playing || !localPose.visible
     const { pose } = exploration.player
     const { claimedOrbIds, activeEssence, sequence, awakening, ascended, summaryOpen, masterTurn } = journey.getState()
     const ascending = playing && sequence === 'ascension'

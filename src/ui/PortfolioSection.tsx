@@ -12,7 +12,7 @@ function Items({ items }: { items: readonly string[] }) {
 function MediaGallery({ media }: { media: PortfolioMedia }) {
   return <div className="content-media">{media.map((item) => (
     <figure key={item.src}>
-      {item.kind === 'image' ? <img src={item.src} loading="lazy" alt={item.label} /> : <iframe src={item.src} loading="lazy" title={item.label} />}
+      {item.kind === 'image' && <img src={item.src} loading="lazy" alt={item.label} />}
       <figcaption><a href={item.src} target="_blank" rel="noreferrer">{item.label}</a></figcaption>
     </figure>
   ))}</div>
@@ -60,6 +60,7 @@ function ProjectCatalog({ projects, initialProject, illustrated }: { projects: r
       {project.source && <a className="content-button" href={project.source} target="_blank" rel="noreferrer">View Source Code</a>}
     </div>
     <p>{project.overview}</p>
+    {project.description && <p>{project.description}</p>}
     <div className="content-grid">
       {project.problem && <section><h4>Problem</h4><p>{project.problem}</p></section>}
       {project.solution && <section><h4>Solution</h4><p>{project.solution}</p></section>}

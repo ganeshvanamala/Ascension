@@ -76,7 +76,7 @@ export function PalaceGate({ palette, exploration, playing, reduced }: {
   return <>
     {art.leaves.map((leaf, index) => {
       const side = index === 0 ? -1 : 1
-      return <group key={side} ref={(node) => { hinge.current[index] = node }} position={[side * gateHinge.x, 0, gateHinge.z]}>
+      return <group key={side} ref={(node) => { hinge.current[index] = node }} name={`palace-door-${side}`} position={[side * gateHinge.x, 0, gateHinge.z]}>
         <primitive object={leaf} position={[-side * gateHinge.x, 0, -gateHinge.z]} dispose={null} />
       </group>
     })}

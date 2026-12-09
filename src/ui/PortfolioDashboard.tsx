@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { essences, findEssence } from '../content/essences'
 import type { Essence, EssenceId } from '../content/essences'
-import { portfolioProvider } from '../content/portfolio'
+import { usePortfolio } from '../content/publishedPortfolio'
 import { journey } from '../state/journey'
 import { Crest } from './Ornaments'
 import { PortfolioSection } from './PortfolioSection'
@@ -33,7 +33,7 @@ function DashboardArchive({ selection, close }: { selection: Selection; close: (
   const panel = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const essence = findEssence(selection.section)!
-  const section = portfolioProvider.getPortfolio().sections[essence.id]
+  const section = usePortfolio().sections[essence.id]
   useEffect(() => {
     const dialog = panel.current
     if (!dialog) return
@@ -55,11 +55,12 @@ function DashboardArchive({ selection, close }: { selection: Selection; close: (
   </dialog>
 }
 
-export function PortfolioDashboard({ live = false, completed, claimed, onContinue, onRestart, fallback = false, audioControl }: {
-  live?: boolean; completed: boolean; claimed: number; onContinue?: () => void; onRestart?: () => void; fallback?: boolean; audioControl?: ReactNode
+export function PortfolioDashboard({ live = false, completed, claimed, onContinue, onReplay, onRestart, fallback = false, audioControl }: {
+  live?: boolean; completed: boolean; claimed: number; onContinue?: () => void; onReplay?: () => void;
+  onRestart?: () => void; fallback?: boolean; audioControl?: ReactNode
 }) {
-  const { profile, sections, academicHighlight } = portfolioProvider.getPortfolio()
-  const projects = sections.projects.projects ?? []
+  const { profile, sections, academicHighlight } = usePortfolio()
+  const projects = sections.projects.projects?.filter(project => project.featured !== false).slice(0, 3) ?? []
   const [selection, setSelection] = useState<Selection | null>(null)
   const detailTrigger = useRef<HTMLButtonElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -86,17 +87,18 @@ export function PortfolioDashboard({ live = false, completed, claimed, onContinu
         {live ? <button type="button" onClick={(event) => open({ section: 'education' }, event.currentTarget)}>Archives</button> : <a href="#portfolio-education">Archives</a>}
         <a href="#portfolio">Portfolio</a>
         {profile.resume && <a href={profile.resume.href} download={profile.resume.fileName}>Résumé</a>}
-        <a href={`mailto:${profile.email}`}>Contact</a>
+        {profile.email && <a href={`mailto:${profile.email}`}>Contact</a>}
       </nav>
       {audioControl}
     </header>
     <div className="dashboard-grid">
       <section className="dashboard-panel dashboard-identity" aria-labelledby="dashboard-name">
         <div className="dashboard-profile">
-          <div className="dashboard-emblem" aria-hidden="true"><Crest /></div>
+          {profile.photo ? <img className="seeker-photo" src={profile.photo} alt="" /> : <div className="dashboard-emblem" aria-hidden="true"><Crest /></div>}
           <div><h1 id="dashboard-name" tabIndex={-1} ref={title}>{profile.displayName}</h1><p>{profile.title}</p></div>
         </div>
         <p className="dashboard-tagline">{profile.tagline}</p>
+        {profile.biography && <p className="dashboard-availability">{profile.biography}</p>}
         <p className="dashboard-availability">{profile.availability}</p>
         <div className="dashboard-archives" aria-label="Portfolio sections">
           {essences.map((essence) => <button className="dashboard-archive-link" type="button" key={essence.id}
@@ -129,7 +131,7 @@ export function PortfolioDashboard({ live = false, completed, claimed, onContinu
             return <article className="dashboard-project" key={project.id} style={{ '--essence': essence.color } as CSSProperties}>
               <div className="dashboard-project-head"><EssenceSeal essence={essence} />
                 <button type="button" onClick={(event) => open({ section: 'projects', project: project.id }, event.currentTarget)}>{project.name}</button>
-                <span className="dashboard-role">{project.role || 'Ongoing'}</span>
+                {(project.role || project.status) && <span className="dashboard-role">{project.role || project.status}</span>}
                 <div className="dashboard-project-actions">
                   {project.demo && <a href={project.demo} aria-label={`${project.name} website`} target="_blank" rel="noreferrer">↗</a>}
                   {project.source && <a href={project.source} aria-label={`${project.name} source on GitHub`} target="_blank" rel="noreferrer">&lt;/&gt;</a>}
@@ -144,9 +146,10 @@ export function PortfolioDashboard({ live = false, completed, claimed, onContinu
           <h2>Quick Access</h2>
           <div>
             {profile.resume && <a href={profile.resume.href} download={profile.resume.fileName}>Download résumé</a>}
-            <a href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-            <a href={`mailto:${profile.email}`}>Contact</a>
+            {profile.github && <a href={profile.github} target="_blank" rel="noreferrer">GitHub</a>}
+            {profile.linkedin && <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
+            {profile.websites?.map(href => <a key={href} href={href} rel="noreferrer" target="_blank">{new URL(href).hostname}</a>)}
+            {profile.email && <a href={`mailto:${profile.email}`}>Contact</a>}
           </div>
         </section>
       </aside>
@@ -156,6 +159,7 @@ export function PortfolioDashboard({ live = false, completed, claimed, onContinu
       {fallback && <div className="portfolio-intro dashboard-fallback"><p role="status">The 3D scene is unavailable. The portfolio and archives are available here.</p></div>}
       <div>
         {onContinue && <button className="content-button content-button--primary" type="button" onClick={onContinue}>Continue Exploring</button>}
+        {onReplay && <button className="content-button" type="button" onClick={onReplay}>Replay Ascension</button>}
         <a className="content-button" href="#portfolio">View Full Portfolio</a>
         {onRestart && <button className="content-button" type="button" onClick={onRestart}>Restart Journey</button>}
       </div>

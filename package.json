@@ -3,17 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": "^22.13.0 || ^24.0.0" },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests vite.config.ts",
-    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --experimental-test-isolation=none --test tests/journey.test.ts tests/world.test.ts"
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --experimental-test-isolation=none --test tests/journey.test.ts tests/world.test.ts tests/realm.test.ts"
   },
   "dependencies": {
+    "@opentelemetry/api": "1.9.0",
     "@react-three/fiber": "9.6.1",
+    "@supabase/supabase-js": "2.120.0",
+    "pdfjs-dist": "6.5.438",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "three": "0.185.1",

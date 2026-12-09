@@ -1,6 +1,6 @@
 # Portfolio content
 
-The Sacred Archives and direct portfolio render the same records from `src/content/portfolio.ts`. The local provider returns a typed `PortfolioContent` snapshot. A later Supabase adapter can hydrate that contract without changing the section renderer or journey saves. `src/content/essences.ts` supplies the stable IDs, order, colors, and names.
+The Sacred Archives, direct portfolio, and professional summary share one typed `PortfolioContent` snapshot. The Supabase provider reads the current public snapshot and uses the existing local content from `src/content/portfolio.ts` when it cannot read a publication. `src/content/essences.ts` supplies the stable IDs, order, colors, and names. The migration copies the local content into an editable draft for the owner to review before publishing.
 
 | Record | Content |
 | --- | --- |

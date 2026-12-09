@@ -45,25 +45,34 @@ Phase 2.1 was skipped by the owner. Consolidated character, environment, animati
 - **Completion criteria.** Verify claims in any order, interrupted and skipped transfer, replayable archives, the direct portfolio and WebGL fallback, persistent independent colors, and altar guidance at 7/7.
 - **Verification.** Lint, TypeScript, 21 automated tests, and the production build passed. The focused Chromium smoke test exercised the seven archives, project details and links, closing without claiming, a stationary full transfer, skipped and reduced-motion transfers, save recovery, body and altar colors, 7/7 guidance, altar collision, and the direct portfolio without WebGL.
 
-## Phase 6 — Final Ascension and Professional Summary · Manual acceptance pending
+## Phase 6 — Final Ascension and Professional Summary · Owner-approved
 
 - **Delivered.** The seventh claim charges the altar. **Unlock Full Potential** starts a skippable 13.6-second ceremony with a stationary horizontal pose, levitation, seven energy streams, and procedural celestial armor. A reduced-motion path leads to the same completed state.
 - **Delivered.** The professional summary includes a 360-degree Master viewer on the live journey canvas. The independent full portfolio opens directly into textured archives with seven animated 2.5D orb links. Both use the shared content provider. **Continue Exploring** preserves the armored Master, and the guardian has a two-line post-Ascension dialogue.
 - **Persistence.** Version-five saves commit Ascension when the altar is activated. Resume presents the settled Master from a safe chamber spawn. Confirmed restart resets the journey and preserves motion preferences.
 - **Verification.** Lint, TypeScript, 23 automated tests, and the production build passed. Desktop and mobile Chromium checks covered the altar gate, completion and save recovery, Master rotation, reduced motion, the illustrated portfolio cards, and the WebGL fallback. [Professional summary capture](phase-6-previews/portfolio-dashboard.png)
 
-## Phase 7 — Supabase Backend and Secret Creator Dashboard · Planned
+## Phase 7 — Supabase Backend and Creator Dashboard · Hosted schema applied
 
 - **Deliverables.** Secure authentication, server-enforced creator permissions, content CRUD, project management, media and certificate management, résumé management, and draft, preview, and publish workflows.
+- **Tracking.** [Backend implementation and acceptance checklist](BACKEND_IMPLEMENTATION.md)
 
-## Phase 8 — Hidden Key of Realms and Hybrid Multiplayer · Planned
+## Phase 8 — Hidden Key of Realms and Hybrid Multiplayer · Locally verified
 
 - **Deliverables.** Preserve the default solo portfolio. A key beneath an ordinary courtyard rock unlocks an optional online mode in the same courtyard. Support visitor registration, authenticated editable professional profiles, real-time online movement, offline visitor NPCs, independent portfolio progression, privacy, moderation, and server-enforced access controls.
+- **Release gate.** The private Presence migration is applied. Disable public Realtime access and verify two Seeker accounts before enabling the hosted Realm. [Backend implementation and acceptance checklist](BACKEND_IMPLEMENTATION.md)
+
+## Phase 8.1 — Personalized Realms and AI Onboarding · Hosted migrations applied
+
+- **Deliverables.** Verified Seeker identities, published username routes that reuse the seven-orb journey, owner draft previews, independent browser saves, compact Realm controls, and consent-based résumé autofill.
+- **Release gate.** Configure Google and LinkedIn OIDC, disable public Realtime access, configure Gemini and deploy the résumé function, and verify hosted callbacks and multiplayer before activation. [Phase 8.1 architecture and setup](PHASE_8_1.md)
 
 ## Phase 9 — Consolidated Patchwork, Audio, Optimization, Testing and Deployment · Planned
 
 - **Deliverables.** Refine procedural characters and environments, including the guardian, add approved audio, tune rendering budgets, verify browser, keyboard, touch, and screen reader support, and publish the static release.
-- **World polish pass.** Added fluted stonework, bronze door fittings, tiled cupolas, valley waterfalls, a vaulted Sacred Chamber, orb reflections and colored lighting, woven costumes, and more detailed character models. The **Sound** control enables procedural courtyard, passage, and chamber ambience and milestone cues.
+- **World polish pass.** Added fluted stonework, bronze door fittings, stepped cupolas, valley waterfalls, a vaulted Sacred Chamber, orb reflections and colored lighting, woven costumes, and more detailed character models. The **Sound** control enables procedural courtyard, passage, and chamber ambience and milestone cues.
+- **Cinematic restoration.** The entry push runs on new and resumed journeys in full-motion mode. Door motion, the pillar reveal, orb transfer, and final Ascension use bounded rendered-frame progress. Interrupted pillar reveals restart, and a completed Master can replay Ascension from the summary.
+- **Verification.** Lint, TypeScript, 24 automated tests, and the production build passed. Chromium 158 on Windows with SwiftShader rendered the intermediate states of all five cinematics at 1152 × 768. A 390 × 844 touch viewport exercised reduced-motion replay. Browser checks also covered sound opt-in, chamber crossfade, mute, and direct portfolio access. Frame pacing on physical GPUs and phones remains unmeasured.
 
 ## Open decisions and risks
 
@@ -76,4 +85,4 @@ Phase 2.1 was skipped by the owner. Consolidated character, environment, animati
 | Audio performance | Opt-in Web Audio crossfades wind, water, drones, and reverberation by location. The sound preference persists. Hidden tabs suspend their audio context. Voice casting and recording remain open creative decisions. |
 | Save portability | Progress belongs to the current browser and origin. Clearing storage or changing browser loses access to the save. Handle denial gracefully and verify the one-active-tab recovery behavior. |
 
-Phase 7 begins after owner acceptance of Phase 6. Content verification can progress alongside development and gates public release.
+Phases 7 and 8 follow owner acceptance of Phase 6. Separate owner approval covered the hosted schema and Admin invitation. Online Realm activation and website deployment still await acceptance.

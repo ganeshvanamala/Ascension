@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, DoubleSide, Group, PointLight, ShaderMaterial, Vector3 } from 'three'
 import { journey } from '../state/journey'
-import { ascensionFrame } from '../world/ascension'
+import { ascensionDuration, ascensionFrame } from '../world/ascension'
 import { easeBetween } from '../world/awakening'
 import { chamber, pedestals } from '../world/chamber'
 import { stairTop } from '../world/courtyard'
@@ -78,7 +78,7 @@ export function AscensionEffects({ exploration, reduced }: { exploration: Explor
     const progress = exploration.state.sequenceProgress
     const charge = exploration.state.altarCharge
     const frame = ascensionFrame(progress, reduced)
-    const time = reduced ? 0 : clock.elapsedTime
+    const time = reduced ? 0 : playing ? progress * ascensionDuration / 1000 : clock.elapsedTime
     if (altar.current) {
       altar.current.visible = ready
       altar.current.rotation.y = !reduced && (playing || charge < 1) ? time * 0.22 : 0

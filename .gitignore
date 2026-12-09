@@ -3,3 +3,9 @@ dist/
 *.log
 .browser-profile/
 test-results/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+.vercel/

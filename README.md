@@ -8,6 +8,12 @@ Visitors can also open the portfolio directly. The same professional content is 
 
 Phase 6, **Final Ascension and Professional Summary**, completes the journey. At 7/7, follow the trail to the central altar and select **Unlock Full Potential**. The ceremony reveals the golden Master and opens the professional summary, where you can rotate the character through 360 degrees. **Continue Exploring** returns to the chamber, and **View Professional Summary** reopens the dashboard. The direct portfolio opens into its own archive with seven animated orb links and the same shared content.
 
+**Replay Ascension** in the professional summary repeats the final ceremony with the current save. Use **Motion** to select full cinematics, a reduced-motion version, or the system preference. **Sound** enables the optional courtyard, passage, and chamber ambience.
+
+Phases 7 and 8 add the Supabase-backed Creator's Sanctum, Seeker profiles, and the optional Online Realm in the existing courtyard. The local fallback remains available without an account. [Backend checklist, schema, and release steps](docs/BACKEND_IMPLEMENTATION.md)
+
+Phase 8.1 adds published Seeker journeys at `/<username>`, private draft previews, and optional résumé autofill. [Phase 8.1 setup and release checks](docs/PHASE_8_1.md)
+
 ### Run locally
 
 Use Node.js 22.13 or later in the Node 22 series, or Node 24 LTS. Exact packages are pinned in `package.json` and `package-lock.json`.
