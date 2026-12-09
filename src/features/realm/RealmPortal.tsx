@@ -208,7 +208,7 @@ export default function RealmPortal() {
   const heading = panel === 'key' ? 'Key of Realms' : panel === 'creator' ? 'The Creator’s Sanctum' :
     panel === 'profile' ? 'Seeker Studio' : panel === 'meet' ? 'Meet Seeker' : 'Enter the Online Realm'
 
-  return <dialog className={`realm-dialog${studio ? ' studio-dialog' : restricted ? ' realm-dialog--wide' : ''}`} ref={dialog} aria-labelledby="realm-title"
+  return <dialog className={`realm-dialog${studio ? ' studio-dialog' : restricted ? ' realm-dialog--wide' : ''}${entering ? ' realm-entry-dialog' : ''}`} ref={dialog} aria-labelledby="realm-title"
     data-reduced-motion={motion === 'reduced' || undefined}
     onCancel={event => { event.preventDefault(); if (entering) finishAnimation.current(); else dismissPanel() }}>
     <header className="realm-header">

@@ -17,12 +17,17 @@
 .realm-hud-actions { display: grid; padding: .5rem; background: #120e15; border: 1px solid #9a713d; border-radius: .5rem; }
 .realm-hud-actions :is(a,button) { color: inherit; background: transparent; border: 0; text-align: start; padding: .65rem; cursor: pointer; }
 .realm-hud-actions :is(a,button):hover { background: #74512438; }
-.realm-transit { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 1rem; padding: 3rem 1rem; overflow: hidden; }
-.realm-transit-ring { position: absolute; z-index: -1; inset: 0; margin: auto; width: min(75%, 270px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #261309 35%, #ffcd6d33 58%, #ffcf6d 66%, transparent 72%); box-shadow: 0 0 3rem #ffb52d55; animation: realm-portal-entry 1.35s ease-out both; }
+.realm-entry-dialog { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; }
+.realm-entry-dialog::backdrop { background: rgb(4 3 11 / .58); backdrop-filter: blur(3px); }
+.realm-entry-dialog .realm-header { opacity: 0; pointer-events: none; height: 0; overflow: hidden; }
+.realm-transit { position: fixed; isolation: isolate; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; overflow: hidden; }
+.realm-transit-ring { position: absolute; z-index: -1; inset: -15vmax; margin: auto; width: 78vmin; min-width: 420px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #261309 22%, #ffcd6d33 46%, #ffcf6d 55%, transparent 69%); box-shadow: 0 0 12rem #ffb52d99, inset 0 0 5rem #fff1b866; animation: realm-portal-entry 1.35s cubic-bezier(.2,.8,.2,1) both; }
+.realm-transit::after { content: ''; position: absolute; inset: 0; z-index: -2; background: radial-gradient(circle at center, transparent 0 14%, #120b1dcc 44%, #020108ee 100%); animation: realm-entry-vignette 1.35s ease-out both; }
 .realm-transit p { color: #fff0c5; font-family: var(--display); text-shadow: 0 0 1.2rem #eaa448; }
 .realm-transit .entrance-effects { position: absolute; inset: 0; pointer-events: none; --ray-opacity: .58; --ray-scale: 1; --dissolve: 0; animation: realm-streaks 1.35s ease-out both; }
 @keyframes realm-portal-entry { from { transform: scale(.3); opacity: .15; } 60% { opacity: 1; } to { transform: scale(1.8); opacity: .45; } }
 @keyframes realm-streaks { 0%, 100% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.35); } }
+@keyframes realm-entry-vignette { from { opacity: .15; } 35% { opacity: .6; } to { opacity: .96; } }
 .seeker-entry { display: grid; gap: .5rem; padding-bottom: .65rem; margin-bottom: .65rem; border-bottom: 1px solid #ad80384d; }
 .seeker-entry .quiet-button { justify-self: start; }
 .seeker-entry-details label { margin-block: .5rem; }
