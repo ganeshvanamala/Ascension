@@ -39,8 +39,35 @@ reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+do $$ begin
+  if public.seeker_studio_access() then raise exception 'Solo mode exposed the Studio'; end if;
+  begin
+    perform public.save_seeker('test_seeker','{}','{}');
+    raise exception 'Solo mode accepted a draft write';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.publish_seeker(true);
+    raise exception 'Solo mode accepted publication';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects(bucket_id,name) values ('ascension-seeker-resumes',
+      '22222222-2222-4222-8222-222222222222/99999999-9999-4999-8999-999999999999.pdf');
+    raise exception 'Solo mode accepted a résumé upload';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+insert into ascension_private.realm_tester_grants(user_id,expires_at)
+  values ('22222222-2222-4222-8222-222222222222',now()+interval '1 hour');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+select public.join_realm('44444444-4444-4444-8444-444444444444');
 do $$
 begin
+  if not public.seeker_studio_access() then raise exception 'An admitted Seeker could not open Studio'; end if;
   if public.my_account()->>'role' <> 'seeker' then raise exception 'Signup default was not Seeker'; end if;
   begin
     update public.user_roles set role = 'admin';

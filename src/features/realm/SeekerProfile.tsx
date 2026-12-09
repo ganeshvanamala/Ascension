@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { dataFrom, requireSupabase } from '../../lib/supabase'
 import { httpsUrl, json } from '../../services/documents'
 import { deleteMedia, listMedia, previewMedia, uploadMedia } from '../../services/media'
 import type { Asset } from '../../services/media'
 import { Field, useTask } from '../../ui/realmControls'
-import { accentColors, avatarAccents, avatarPresets, detailedArchives, parseAccount, parseProfile, profileLabels, profileLists } from './accountData'
+import { accentColors, avatarAccents, avatarPresets, defaultAvatar, detailedArchives, detailFields, detailGroups, parseAccount, parseProfile, profileLabels, profileLists } from './accountData'
 import type { Account, ArchiveDetail, AvatarAppearance, DetailedArchive, SeekerProfile as Profile } from './accountData'
 import { ResumeAutofill } from './ResumeAutofill'
+import { realmWorld } from '../multiplayer/realmWorld'
+
+const StudioAvatar = lazy(() => import('./StudioAvatar'))
 
 function AvatarSwatch({ avatar }: { avatar: AvatarAppearance }) {
   return <div className="realm-avatar-swatch" aria-label="Avatar colors" role="img"
@@ -14,18 +17,22 @@ function AvatarSwatch({ avatar }: { avatar: AvatarAppearance }) {
       borderColor: accentColors[avatar.accent] }} />
 }
 
-export function SeekerCard({ profile }: { profile: Profile }) {
+function SeekerPhoto({ path }: { path: string }) {
   const [picture, setPicture] = useState('')
   useEffect(() => {
-    if (!profile.photo.startsWith('storage:')) return
+    if (!path.startsWith('storage:')) return
     let valid = true
-    void previewMedia('ascension-photos', profile.photo.slice(8)).then(url => { if (valid) setPicture(url) }).catch(() => {})
+    void previewMedia('ascension-photos', path.slice(8)).then(url => { if (valid) setPicture(url) }).catch(() => {})
     return () => { valid = false }
-  }, [profile.photo])
+  }, [path])
+  return picture ? <img className="seeker-photo" src={picture} alt="" /> : null
+}
+
+export function SeekerCard({ profile }: { profile: Profile }) {
   const socials = [{ href: httpsUrl(profile.github), label: 'GitHub' }, { href: httpsUrl(profile.linkedin), label: 'LinkedIn' },
     ...profile.links.map(link => ({ href: httpsUrl(link), label: 'Portfolio link' }))]
   return <article className="seeker-card">
-    {picture && <img className="seeker-photo" src={picture} alt="" />}
+    {profile.photo && <SeekerPhoto key={profile.photo} path={profile.photo} />}
     <h3>{profile.displayName}</h3>
     {profile.headline && <p className="realm-lead">{profile.headline}</p>}
     {profile.organization && <p>{profile.organization}</p>}
@@ -40,17 +47,90 @@ export function SeekerCard({ profile }: { profile: Profile }) {
 
 const profileFields = [
   ['displayName', 'Display name'], ['headline', 'Professional headline'], ['organization', 'College or organization'],
+  ['currentRole', 'Current role'], ['location', 'City or region (optional)'],
   ['bio', 'Biography'], ['aspirations', 'Career aspirations'], ['github', 'GitHub URL'], ['linkedin', 'LinkedIn URL'],
 ] as const
 
-export function SeekerProfile({ account, update }: { account: Account; update: (next: Account) => void }) {
+const studioSections = [
+  ['personal', 'Personal Information'], ['summary', 'Professional Summary'], ['education', 'Education'],
+  ['experience', 'Work Experience'], ['projects', 'Projects'], ['skills', 'Skills'],
+  ['achievements', 'Achievements and Certifications'], ['leadership', 'Leadership'], ['vision', 'Career Vision'],
+  ['links', 'Links and Profiles'], ['avatar', 'Avatar Customization'], ['review', 'Review and Publish'],
+] as const
+type StudioSection = typeof studioSections[number][0]
+type StudioStatus = 'Not started' | 'In progress' | 'Complete' | 'Needs review'
+const studioTips: Record<StudioSection, string> = {
+  personal: 'Use the name you want visitors to see and a headline that describes what you do.',
+  summary: 'Describe the work you enjoy and what you bring to a team in a few sentences.',
+  education: 'List your institution, qualification, and dates. Add a grade only if you want it public.',
+  experience: 'Use separate entries for each role. Give an example of your work or its impact.',
+  projects: 'Describe what you built, what you contributed, and how someone can see it.',
+  skills: 'Add one skill per tag so visitors can scan the tools you use.',
+  achievements: 'Include the issuer, date, and a public credential link where available.',
+  leadership: 'Explain what you were responsible for and who benefited.',
+  vision: 'Describe the kind of work or impact you want to pursue next.',
+  links: 'Use public HTTPS links that recruiters can open without signing in.',
+  avatar: 'Drag the preview or use the rotation controls to inspect your avatar.',
+  review: 'Preview the saved journey and check your attached PDF for private details before publishing.',
+}
+
+function profileProgress(profile: Profile, avatar: AvatarAppearance, visibility: Account['visibility']): Record<StudioSection, StudioStatus> {
+  const has = (value: string) => Boolean(value.trim())
+  const list = (values: string[]): StudioStatus => values.some(has) ? values.every(has) ? 'Complete' : 'Needs review' : 'Not started'
+  const field = (value: string): StudioStatus => has(value) ? 'Complete' : 'Not started'
+  return {
+    personal: has(profile.displayName) && has(profile.headline) ? 'Complete' : has(profile.displayName) || has(profile.headline) || has(profile.organization) ? 'In progress' : 'Not started',
+    summary: field(profile.bio), education: list(profile.education), experience: list(profile.experience), projects: list(profile.projects),
+    skills: list(profile.skills), achievements: list(profile.achievements), leadership: list(profile.leadership), vision: field(profile.aspirations),
+    links: list([...profile.links, ...[profile.github, profile.linkedin].filter(has)]),
+    avatar: Object.entries(avatar).some(([key, value]) => value !== defaultAvatar[key as keyof AvatarAppearance]) ? 'Complete' : 'Not started',
+    review: visibility === 'published' ? 'Complete' : has(profile.displayName) ? 'Needs review' : 'Not started',
+  }
+}
+
+export function SeekerProfile({ account, update, onDirtyChange }: {
+  account: Account; update: (next: Account) => void; onDirtyChange: (dirty: boolean) => void
+}) {
   const [profile, setProfile] = useState(account.profile)
   const [avatar, setAvatar] = useState(account.avatar)
   const [preview, setPreview] = useState(false)
+  const [sectionIndex, setSectionIndex] = useState(0)
   const [file, setFile] = useState<File>()
   const [resumeFile, setResumeFile] = useState<File>()
   const [photos, setPhotos] = useState<Asset[]>([])
+  const sectionHeading = useRef<HTMLHeadingElement>(null)
+  const focusEntry = useRef(false)
+  const entryList = useRef<HTMLFieldSetElement>(null)
   const task = useTask()
+  const [section, sectionTitle] = studioSections[sectionIndex]
+  const savedProgress = profileProgress(account.profile, account.avatar, account.visibility)
+  const draftProgress = profileProgress(profile, avatar, account.visibility)
+  const completed = Object.values(savedProgress).filter(value => value === 'Complete').length
+  const draftCompleted = Object.values(draftProgress).filter(value => value === 'Complete').length
+  const percent = Math.round(draftCompleted / studioSections.length * 100)
+  const avatarChanged = JSON.stringify(avatar) !== JSON.stringify(account.avatar)
+  const dirty = avatarChanged || JSON.stringify(profile) !== JSON.stringify(account.profile)
+  if (dirty && draftProgress.review === 'Complete') draftProgress.review = 'Needs review'
+  function openSection(index: number) {
+    setSectionIndex(index)
+    requestAnimationFrame(() => sectionHeading.current?.focus())
+  }
+  useEffect(() => {
+    onDirtyChange(dirty)
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => { onDirtyChange(false); window.removeEventListener('beforeunload', warn) }
+  }, [dirty, onDirtyChange])
+  const activeList = profileLists.find(key => key === section)
+  const visibleEntries = activeList ? profile[activeList].length : 0
+  const suggestions = studioSections.map(([key, label], index) => ({ key, label, index }))
+    .filter(({ key }) => key !== section && draftProgress[key] !== 'Complete').slice(0, 4)
+  useEffect(() => {
+    if (!focusEntry.current) return
+    focusEntry.current = false
+    Array.from(entryList.current?.querySelectorAll<HTMLInputElement>('[data-entry-title] input') ?? []).at(-1)?.focus()
+  }, [visibleEntries])
   useEffect(() => {
     let live = true
     void listMedia('ascension-photos').then(items => { if (live) setPhotos(items) }).catch(() => {})
@@ -64,7 +144,12 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
   }
   async function save(next = profile) {
     if (profileLists.some(key => next[key].some(entry => !entry.trim()))) throw new Error('Fill in or remove empty archive entries before saving.')
-    return useAccount(await dataFrom(requireSupabase().rpc('save_seeker', { p_username: account.username, p_data: json(next), p_avatar: json(avatar) })))
+    const entryLinks = Object.values(next.entryDetails ?? {}).flatMap(entries => entries.flatMap(entry => [entry.link, entry.source]))
+    if ([next.github, next.linkedin, ...next.links, ...entryLinks].some(url => url && !httpsUrl(url))) throw new Error('Portfolio and archive links must use a valid HTTPS URL.')
+    const saved = useAccount(await dataFrom(requireSupabase().rpc('save_seeker', { p_username: account.username, p_data: json(next), p_avatar: json(avatar) })))
+    if (realmWorld.getState().local) realmWorld.setState({ local: saved.avatar })
+    setProfile(previous => previous === next ? saved.profile : previous)
+    return saved
   }
   function updateDetails(key: DetailedArchive, index: number, field: keyof ArchiveDetail, value: string) {
     setProfile(previous => {
@@ -84,44 +169,68 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
       return { ...next, entryDetails: { ...previous.entryDetails, [archive]: entries } }
     })
   }
-  return <div className="seeker-editor">
-    <nav className="seeker-editor-nav" aria-label="Seeker profile sections">
-      {[['overview', 'Overview'], ['personal', 'Personal Details'], ...profileLists.filter(key => key !== 'links').map(key => [key, profileLabels[key]]),
-        ['vision', 'Career Vision'], ['avatar', 'Avatar Customization'], ['settings', 'Settings']].map(([key, label]) =>
-        <button type="button" key={key} onClick={() => document.getElementById(`seeker-${key}`)?.focus()}>{label}</button>)}
+  return <div className="studio">
+    <div className="studio-overview">
+      <div><h2>Build Your Portfolio</h2><p>@{account.username}</p></div>
+      <div className="studio-meter"><label htmlFor="studio-progress">Profile progress <strong>{percent}%</strong></label>
+        <progress id="studio-progress" value={draftCompleted} max={studioSections.length} />
+        <small>{dirty ? `${completed} sections saved · ${draftCompleted} complete in editor` : `${completed} of ${studioSections.length} sections complete`}</small>
+      </div>
+      <p className="studio-visibility" data-visibility={account.visibility}>{account.visibility === 'published' ? 'Published' : account.visibility === 'hidden' ? 'Hidden by moderation' : 'Private Draft'}</p>
+      <button type="button" className="content-button studio-upload-shortcut" onClick={() => {
+        const input = document.getElementById('studio-resume-file')
+        input?.scrollIntoView({ block: 'center' }); input?.click()
+      }}>Upload Résumé</button>
+    </div>
+    <div className="studio-layout">
+    <nav className="studio-card studio-sections" aria-label="Seeker profile sections">
+      <label className="realm-field studio-section-picker">Edit section<select value={sectionIndex} onChange={event => openSection(Number(event.target.value))}>
+        {studioSections.map(([key, label], index) => <option value={index} key={key}>{label} · {draftProgress[key]}</option>)}
+      </select></label>
+      <div className="studio-section-list">
+        {studioSections.map(([key, label], index) => <button type="button" key={key} aria-current={key === section ? 'step' : undefined} onClick={() => openSection(index)}>
+          <span>{label}</span><small data-status={draftProgress[key]}>{draftProgress[key]}</small>
+        </button>)}
+      </div>
     </nav>
-    <div className="realm-form">
-    <p id="seeker-overview" tabIndex={-1}>Visibility · {account.visibility === 'published' ? 'Published' : account.visibility === 'hidden' ? 'Hidden by moderation' : 'Private'}</p>
-    <form onSubmit={event => { event.preventDefault(); void task.run(async () => { await save() }, 'Private draft saved.') }}>
+    <form className="studio-card studio-editor" onSubmit={event => { event.preventDefault(); void task.run(async () => { await save() }, 'Private draft saved.') }}>
+      <header className="studio-editor-header">
+        <div><h3 id="studio-section" tabIndex={-1} ref={sectionHeading}>{sectionTitle}</h3><p>{studioTips[section]}</p></div>
+        <span className="studio-step" aria-label={`Section ${sectionIndex + 1} of ${studioSections.length}`}>{sectionIndex + 1} / {studioSections.length}</span>
+      </header>
+      <div className="studio-fields" key={section}>
       <div className="realm-grid">
-        <p id="seeker-personal" tabIndex={-1}>Username <strong>@{account.username}</strong></p>
-        {profileFields.map(([key, label]) => <div key={key} id={key === 'aspirations' ? 'seeker-vision' : undefined}
-          tabIndex={key === 'aspirations' ? -1 : undefined}><Field label={label} value={profile[key]}
+        {profileFields.filter(([key]) => section === (key === 'bio' ? 'summary' : key === 'aspirations' ? 'vision' : key === 'github' || key === 'linkedin' ? 'links' : 'personal')).map(([key, label]) => <div key={key} id={key === 'aspirations' ? 'seeker-vision' : undefined}
+          tabIndex={key === 'aspirations' ? -1 : undefined}><Field label={label} value={profile[key] ?? ''}
           change={value => setProfile(previous => ({ ...previous, [key]: value }))}
           max={key === 'bio' || key === 'aspirations' ? 2400 : key === 'github' || key === 'linkedin' ? 2048 : 160}
           multiline={key === 'bio' || key === 'aspirations'} /></div>)}
-        {profileLists.map(key => <fieldset className="realm-panel seeker-entry-list" key={key} id={`seeker-${key}`} tabIndex={-1}>
+        {profileLists.filter(key => key === section).map(key => <fieldset className="realm-panel seeker-entry-list" key={key} ref={entryList} id={`seeker-${key}`} tabIndex={-1}>
           <legend>{profileLabels[key]}</legend>
+          {!profile[key].length && <p>No entries yet. Add one here or import your résumé.</p>}
+          <div className={key === 'skills' ? 'studio-skill-tags' : undefined}>
           {profile[key].map((value, index) => <div className="seeker-entry" key={index}>
-            <Field label={`${profileLabels[key]} entry ${index + 1}`} value={value} max={key === 'links' ? 2048 : 300}
-              change={next => setProfile(previous => ({ ...previous, [key]: previous[key].map((entry, row) => row === index ? next : entry) }))} />
+            <div data-entry-title><Field label={`${profileLabels[key]} entry ${index + 1}`} value={value} max={key === 'links' ? 2048 : 300}
+              change={next => setProfile(previous => ({ ...previous, [key]: previous[key].map((entry, row) => row === index ? next : entry) }))} /></div>
             {detailedArchives.filter(archive => archive === key).map(archive => <details key={archive} className="seeker-entry-details">
               <summary>Entry details</summary>
-              {([['context','Organization or role',160], ['dates','Dates',160], ['description','Description',1000], ['link','Related HTTPS link',2048]] as const)
-                .map(([field, label, max]) => <Field key={field} label={label} max={max} multiline={field === 'description'}
+              {detailGroups[archive]
+                .map(field => <Field key={field} label={field === 'context' && archive === 'education' ? 'Institution' : field === 'context' && archive === 'achievements' ? 'Issuer' : detailFields[field][0]}
+                  max={detailFields[field][1]} multiline={detailFields[field][1] === 1000}
                   value={profile.entryDetails?.[archive]?.[index]?.[field] ?? ''}
                   change={next => updateDetails(archive, index, field, next)} />)}
             </details>)}
             <button type="button" className="quiet-button" aria-label={`Remove ${profileLabels[key]} entry ${index + 1}`}
               onClick={() => removeEntry(key, index)}>Remove</button>
           </div>)}
+          </div>
           <button type="button" className="content-button" disabled={profile[key].length >= 16}
-            onClick={() => setProfile(previous => ({ ...previous, [key]: [...previous[key], ''] }))}>Add Entry</button>
+            onClick={() => { focusEntry.current = true; setProfile(previous => ({ ...previous, [key]: [...previous[key], ''] })) }}>Add Entry</button>
         </fieldset>)}
       </div>
-      <fieldset className="realm-panel" id="seeker-avatar" tabIndex={-1}>
+      {section === 'avatar' && <fieldset className="realm-panel" id="seeker-avatar" tabIndex={-1}>
         <legend>Online appearance</legend>
-        <AvatarSwatch avatar={avatar} />
+        <Suspense fallback={<AvatarSwatch avatar={avatar} />}><StudioAvatar avatar={avatar} fallback={<AvatarSwatch avatar={avatar} />} /></Suspense>
         <div className="realm-grid">
           <Field label="Online display name" value={avatar.name} max={60} change={name => setAvatar(previous => ({ ...previous, name }))} />
           {(['robe','cloak'] as const).map(key => <label key={key} className="realm-field">{key === 'robe' ? 'Robe color' : 'Cloak color'}
@@ -133,10 +242,11 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
             {avatarPresets.map(item => <option key={item}>{item}</option>)}
           </select></label>
         </div>
-      </fieldset>
-      <div className="realm-panel">
+      </fieldset>}
+      {section === 'personal' && <div className="realm-panel">
         <label className="realm-field">Profile photo<input type="file" accept="image/jpeg,image/png,image/webp"
           onChange={event => setFile(event.currentTarget.files?.[0])} /></label>
+        {profile.photo && <SeekerPhoto key={profile.photo} path={profile.photo} />}
         <div className="realm-actions"><button type="button" className="content-button" disabled={!file || task.busy} onClick={() => void task.run(async () => {
           if (!file) return
           const asset = await uploadMedia('ascension-photos', account.id, file, 'Profile photo')
@@ -160,8 +270,8 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
               }}>Delete</button></div>
           </li>)}
         </ul></details>}
-      </div>
-      <fieldset className="realm-panel">
+      </div>}
+      {section === 'review' && <><fieldset className="realm-panel">
         <legend>Portfolio Résumé</legend>
         <label className="realm-field">Select a PDF to store with your portfolio<input type="file" accept="application/pdf,.pdf"
           onChange={event => setResumeFile(event.currentTarget.files?.[0])} /></label>
@@ -179,7 +289,6 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
         <p>{profile.resume ? 'A résumé PDF is attached.' : 'No résumé PDF attached.'} Review the PDF for private contact details before publishing.</p>
       </fieldset>
       <div className="realm-actions" id="seeker-settings" tabIndex={-1}>
-        <button className="content-button content-button--primary" disabled={task.busy}>Save Draft</button>
         <button type="button" className="content-button" onClick={() => setPreview(value => !value)}>{preview ? 'Close Preview' : 'Preview Profile'}</button>
         <a className="content-button" href={`/${account.username}?preview=1`} target="_blank" rel="noreferrer">Preview Saved 3D Draft</a>
         <button type="button" className="content-button" disabled={task.busy || account.visibility === 'hidden'} onClick={() => {
@@ -201,11 +310,6 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
           await navigator.clipboard.writeText(new URL(`/${account.username}`, location.origin).href)
         }, 'Portfolio link copied.')}>Copy Portfolio Link</button>
       </div>}
-    </form>
-    <details><summary>Résumé Autofill</summary><ResumeAutofill current={profile} accept={async next => {
-      await save(next)
-      setProfile(next)
-    }} /></details>
     {preview && <SeekerCard key={profile.photo} profile={profile} />}
     <div className="realm-actions">
       <button className="content-button" type="button" disabled={task.busy} onClick={() => {
@@ -224,7 +328,24 @@ export function SeekerProfile({ account, update }: { account: Account; update: (
         }, 'Deletion request submitted.')
       }}>{account.deletionRequested ? 'Deletion Requested' : 'Request Account Deletion'}</button>
     </div>
-    {task.message && <p role="status">{task.message}</p>}
+    </>}
+    </div>
+    <div className="studio-actions">
+      <button type="button" className="content-button" disabled={sectionIndex === 0} onClick={() => openSection(sectionIndex - 1)}>Back</button>
+      <span role="status">{task.message || (dirty ? 'Unsaved changes' : 'Draft saved')}</span>
+      <button className="content-button" disabled={task.busy}>{task.busy ? 'Saving…' : 'Save Draft'}</button>
+      {sectionIndex < studioSections.length - 1 && <button type="button" className="content-button content-button--primary" onClick={() => openSection(sectionIndex + 1)}>Next</button>}
+    </div>
+    </form>
+    <aside className="studio-side">
+      <div className="studio-card"><ResumeAutofill current={profile} accept={async next => {
+        const saved = await save(next)
+        setProfile(saved.profile)
+      }} /></div>
+      {suggestions.length > 0 && <section className="studio-card studio-next-steps"><h3>Continue Editing</h3>
+        <ul>{suggestions.map(({ key, label, index }) => <li key={key}><button type="button" onClick={() => openSection(index)}><span>{label}</span><small>{draftProgress[key]}</small></button></li>)}</ul>
+      </section>}
+    </aside>
     </div>
   </div>
 }

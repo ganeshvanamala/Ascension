@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla'
 
 const discoveryKey = 'ascension.realm-key'
+export const realmAvailableHere = typeof location === 'undefined' || /^\/(?:ganeshvanamala\/?)?$/.test(location.pathname)
 
 function foundKey() {
   try { return localStorage.getItem(discoveryKey) === 'found' }
@@ -23,13 +24,14 @@ export const realmUi = createStore<{
 }>(() => ({ discovered: foundKey(), panel: null, nearby: null, keyNearby: false, target: null, online: false, identity: null, entryStartedAt: null, notice: '', recovery: false }))
 
 export function discoverRealmKey() {
+  if (!realmAvailableHere) return
   try { localStorage.setItem(discoveryKey, 'found') } catch { /* Keep discovery for this visit. */ }
   realmUi.setState({ discovered: true, panel: 'key' })
 }
 
 export function interactRealm() {
   const { nearby, keyNearby, panel } = realmUi.getState()
-  if (panel) return false
+  if (panel || !realmAvailableHere) return false
   if (keyNearby) { discoverRealmKey(); return true }
   if (nearby) { realmUi.setState({ panel: 'meet', target: nearby.id }); return true }
   return false

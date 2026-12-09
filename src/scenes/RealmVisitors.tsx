@@ -35,8 +35,8 @@ function makeLabel(name: string) {
 type Rig = ReturnType<typeof buildLearner>
 const accent = { gold: '#d3a467', silver: '#b5c4d8', jade: '#5aa595' }
 
-function SeekerFigure({ rig, person, avatar, self = false, reduced }: {
-  rig: Rig; person?: RealmSeeker; avatar: AvatarAppearance; self?: boolean; reduced: boolean
+function SeekerFigure({ rig, person, avatar, self = false, preview = false, reduced }: {
+  rig: Rig; person?: RealmSeeker; avatar: AvatarAppearance; self?: boolean; preview?: boolean; reduced: boolean
 }) {
   const group = useRef<Group>(null)
   const arms = useRef<(Group | null)[]>([])
@@ -55,6 +55,7 @@ function SeekerFigure({ rig, person, avatar, self = false, reduced }: {
   useFrame(({ clock }, delta) => {
     const root = group.current
     if (!root) return
+    if (preview) return
     const sample = person && remotePoses.get(person.id)
     const packet = sample && performance.now() - sample.at < 2500 && sample.packet.visible ? sample.packet : undefined
     const position = self ? (localPose.visible ? localPose.position : undefined) : person?.offline ? person.position : packet
@@ -81,7 +82,7 @@ function SeekerFigure({ rig, person, avatar, self = false, reduced }: {
     }
     if (mantle.current) mantle.current.rotation.x = reduced ? 0 : 0.009 * Math.sin(t * 1.2) + stride * 0.07
   })
-  return <group ref={group} visible={false}>
+  return <group ref={group} visible={preview}>
     <group scale={avatar.preset === 'warden' ? [1.11,1.04,1.06] : avatar.preset === 'scribe' ? [0.92,0.98,0.94] : 1}>
       <mesh geometry={rig.face} material={colors.face} dispose={null} />
       <mesh geometry={rig.hood.cloth} material={colors.cloak} dispose={null} />
@@ -110,14 +111,24 @@ function SeekerFigure({ rig, person, avatar, self = false, reduced }: {
   </group>
 }
 
-export function RealmVisitors({ reduced }: { reduced: boolean }) {
-  const { seekers, local } = useStore(realmWorld)
+function useSeekerRig() {
   const rig = useMemo(buildLearner, [])
   useEffect(() => () => {
     const { hood, ...pieces } = rig
     hood.cloth.dispose(); hood.piping.dispose()
     for (const piece of Object.values(pieces)) piece.dispose()
   }, [rig])
+  return rig
+}
+
+export function SeekerPreviewFigure({ avatar }: { avatar: AvatarAppearance }) {
+  const rig = useSeekerRig()
+  return <SeekerFigure rig={rig} avatar={avatar} self preview reduced />
+}
+
+export function RealmVisitors({ reduced }: { reduced: boolean }) {
+  const { seekers, local } = useStore(realmWorld)
+  const rig = useSeekerRig()
   return <>
     {local && <SeekerFigure rig={rig} avatar={local} self reduced={reduced} />}
     {seekers.map(person => <SeekerFigure key={person.id} rig={rig} person={person} avatar={person.avatar} reduced={reduced} />)}

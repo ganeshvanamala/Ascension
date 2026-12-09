@@ -11,7 +11,7 @@ import { essences, findEssence } from '../content/essences'
 import { awakeningRegions } from '../world/awakening'
 import { SacredArchive } from './SacredArchive'
 import { usePortfolio } from '../content/publishedPortfolio'
-import { interactRealm, realmUi } from '../features/realm/realmUi'
+import { interactRealm, realmAvailableHere, realmUi } from '../features/realm/realmUi'
 
 export function Arrival({ reduced, input, audioControl }: { reduced: boolean; input: WorldInput; audioControl: ReactNode }) {
   const { profile } = usePortfolio()
@@ -87,7 +87,7 @@ export function Arrival({ reduced, input, audioControl }: { reduced: boolean; in
         <a className="back-link" href="#" onClick={journey.getState().leave}>Entrance</a>
         <div className="world-preferences">{audioControl}<MotionControl /></div>
       </header>
-      {!sequence && ((!realm.online && realm.discovered) || realm.notice) && <div className="realm-access">
+      {realmAvailableHere && !sequence && ((!realm.online && realm.discovered) || realm.notice) && <div className="realm-access">
         {!realm.online && <button type="button" className="content-button" onClick={() => realmUi.setState({ panel: 'account' })}>Online Realm</button>}
         {realm.notice && <p role="status">{realm.notice}</p>}
       </div>}

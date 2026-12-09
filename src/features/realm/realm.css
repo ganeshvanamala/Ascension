@@ -23,15 +23,11 @@
 .realm-transit .entrance-effects { position: absolute; inset: 0; pointer-events: none; --ray-opacity: .58; --ray-scale: 1; --dissolve: 0; animation: realm-streaks 1.35s ease-out both; }
 @keyframes realm-portal-entry { from { transform: scale(.3); opacity: .15; } 60% { opacity: 1; } to { transform: scale(1.8); opacity: .45; } }
 @keyframes realm-streaks { 0%, 100% { opacity: 0; transform: scale(.4); } 70% { opacity: 1; transform: scale(1.35); } }
-.seeker-editor { display: grid; grid-template-columns: minmax(125px, 185px) minmax(0, 1fr); gap: clamp(.75rem, 3vw, 2rem); }
-.seeker-editor-nav { display: grid; gap: .15rem; align-self: start; position: sticky; top: 0; }
-.seeker-editor-nav button { color: #f4d5a1; text-align: start; border: 1px solid #ad80384d; background: #19121c; padding: .5rem; cursor: pointer; }
 .seeker-entry { display: grid; gap: .5rem; padding-bottom: .65rem; margin-bottom: .65rem; border-bottom: 1px solid #ad80384d; }
 .seeker-entry .quiet-button { justify-self: start; }
 .seeker-entry-details label { margin-block: .5rem; }
 .seeker-entry-list { min-width: 0; }
 .resume-drop { display: grid; padding: 1rem; gap: .65rem; border: 1px dashed #b38a4d; }
-@media (max-width: 680px) { .seeker-editor { grid-template-columns: 1fr; } .seeker-editor-nav { position: static; display: flex; flex-wrap: wrap; } }
 .realm-transit--still :is(.realm-transit-ring, .entrance-effects) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .realm-transit :is(.realm-transit-ring, .entrance-effects) { animation: none; } }
 .realm-dialog::backdrop { background: #0a0810b8; backdrop-filter: blur(5px); }

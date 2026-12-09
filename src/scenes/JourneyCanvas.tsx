@@ -22,7 +22,7 @@ import { essences } from '../content/essences'
 import { stairTop } from '../world/courtyard'
 import { altarChargeDuration, ascensionDuration, ascensionFrame, reducedAscensionDuration } from '../world/ascension'
 import type { SoundZone } from '../audio/soundscape'
-import { realmUi } from '../features/realm/realmUi'
+import { realmAvailableHere, realmUi } from '../features/realm/realmUi'
 import { isCourtyard, localPose, nearbySeeker, realmKeyRock, realmWorld } from '../features/multiplayer/realmWorld'
 import { sprintSpeed } from '../world/playerMotor'
 
@@ -226,7 +226,7 @@ function SceneDirector({ surface, run, reduced, graphics, phase, input, onFailur
         const changed = exploration.update(dt, input, reduced, narrow, checkpoint, locked, claimedOrbIds, ascended)
         const position = exploration.player.position
         const courtyard = isCourtyard(position)
-        const keyNearby = !realm.discovered && !locked && courtyard &&
+        const keyNearby = realmAvailableHere && !realm.discovered && !locked && courtyard &&
           Math.hypot(position.x - realmKeyRock.x, position.z - realmKeyRock.z) < realmKeyRock.radius
         const nearby = realm.online && !locked && courtyard ? nearbySeeker(position, now) ?? null : null
         if (keyNearby !== realm.keyNearby || nearby?.id !== realm.nearby?.id || nearby?.name !== realm.nearby?.name) {

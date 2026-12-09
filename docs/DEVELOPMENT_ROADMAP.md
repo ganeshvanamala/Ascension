@@ -67,6 +67,11 @@ Phase 2.1 was skipped by the owner. Consolidated character, environment, animati
 - **Deliverables.** Verified Seeker identities, published username routes that reuse the seven-orb journey, owner draft previews, independent browser saves, compact Realm controls, and consent-based résumé autofill.
 - **Release gate.** Configure Google and LinkedIn OIDC, disable public Realtime access, configure Gemini and deploy the résumé function, and verify hosted callbacks and multiplayer before activation. [Phase 8.1 architecture and setup](PHASE_8_1.md)
 
+## Phase 8.4 — Seeker Studio and Résumé Autofill · Local refinement
+
+- **Scope.** The authenticated Online Realm HUD opens a full-screen Seeker Studio with section-by-section editing, draft progress, avatar preview, and structured résumé review. Published username journeys stay solo. [Studio implementation and acceptance](PHASE_8_4.md)
+- **Release gate.** Apply the Studio migration and deploy the revised Edge Function and frontend only after approval. Keep public Realm entry disabled until the owner approves it.
+
 ## Phase 9 — Consolidated Patchwork, Audio, Optimization, Testing and Deployment · Planned
 
 - **Deliverables.** Refine procedural characters and environments, including the guardian, add approved audio, tune rendering budgets, verify browser, keyboard, touch, and screen reader support, and publish the static release.
@@ -85,4 +90,4 @@ Phase 2.1 was skipped by the owner. Consolidated character, environment, animati
 | Audio performance | Opt-in Web Audio crossfades wind, water, drones, and reverberation by location. The sound preference persists. Hidden tabs suspend their audio context. Voice casting and recording remain open creative decisions. |
 | Save portability | Progress belongs to the current browser and origin. Clearing storage or changing browser loses access to the save. Handle denial gracefully and verify the one-active-tab recovery behavior. |
 
-Phases 7 and 8 follow owner acceptance of Phase 6. Separate owner approval covered the hosted schema and Admin invitation. Online Realm activation and website deployment still await acceptance.
+The controlled Phase 8.3 frontend is deployed. Public Online Realm activation and the Phase 8.4 release await owner approval.

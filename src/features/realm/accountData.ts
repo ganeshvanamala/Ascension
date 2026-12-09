@@ -1,16 +1,18 @@
 import { dataFrom, requireSupabase } from '../../lib/supabase'
-import { httpsUrl, record, stringList, text, uuidPattern } from '../../services/documents'
+import { httpsUrl, record, text, uuidPattern } from '../../services/documents'
+import { detailedArchives, detailFields, detailGroups } from '../../../supabase/functions/_shared/studioFields'
+import type { ArchiveDetail, DetailedArchive } from '../../../supabase/functions/_shared/studioFields'
+export { detailedArchives, detailFields, detailGroups }
+export type { ArchiveDetail, DetailedArchive }
 
 export const profileLists = ['education','skills','projects','experience','achievements','leadership','links'] as const
 export const profileLabels = {
   education: 'Education', skills: 'Skills', projects: 'Projects', experience: 'Experience',
   achievements: 'Achievements', leadership: 'Leadership', links: 'Portfolio links',
 } as const
-export const detailedArchives = ['education','projects','experience','achievements'] as const
-export type DetailedArchive = typeof detailedArchives[number]
-export type ArchiveDetail = { context?: string; dates?: string; description?: string; link?: string }
 export type SeekerProfile = Record<typeof profileLists[number], string[]> & {
   displayName: string; headline: string; bio: string; organization: string; aspirations: string;
+  currentRole?: string; location?: string;
   github: string; linkedin: string; photo: string;
   resume?: string;
   entryDetails?: Partial<Record<DetailedArchive, ArchiveDetail[]>>
@@ -47,20 +49,28 @@ export function parseSettings(value: unknown): Settings {
 export function parseProfile(value: unknown): SeekerProfile {
   const data = record(value)
   const details = record(data.entryDetails)
+  const list = (key: typeof profileLists[number]) => {
+    const values = data[key]
+    return Array.isArray(values) ? values.slice(0, 16).flatMap(item => typeof item === 'string'
+      ? key === 'links' ? httpsUrl(item) ?? [] : [text(item, 300)] : []) : []
+  }
   return {
     displayName: text(data.displayName, 160), headline: text(data.headline, 160), bio: text(data.bio, 2400),
     organization: text(data.organization, 160), aspirations: text(data.aspirations, 2400),
+    ...(typeof data.currentRole === 'string' ? { currentRole: text(data.currentRole, 160) } : {}),
+    ...(typeof data.location === 'string' ? { location: text(data.location, 160) } : {}),
     github: httpsUrl(data.github) ?? '', linkedin: httpsUrl(data.linkedin) ?? '', photo: text(data.photo, 160), resume: text(data.resume, 160),
-    education: stringList(data.education), skills: stringList(data.skills), projects: stringList(data.projects),
-    experience: stringList(data.experience), achievements: stringList(data.achievements),
-    leadership: stringList(data.leadership), links: stringList(data.links).flatMap(link => httpsUrl(link) ?? []),
+    education: list('education'), skills: list('skills'), projects: list('projects'),
+    experience: list('experience'), achievements: list('achievements'), leadership: list('leadership'), links: list('links'),
     entryDetails: Object.fromEntries(detailedArchives.flatMap(key => {
       const items = details[key]
       if (!Array.isArray(items)) return []
       return [[key, items.slice(0, 16).map(value => {
         const detail = record(value)
-        return { context: text(detail.context, 160), dates: text(detail.dates, 160),
-          description: text(detail.description, 1000), link: httpsUrl(detail.link) ?? '' }
+        return Object.fromEntries(detailGroups[key].flatMap(field => {
+          const value = field === 'link' || field === 'source' ? httpsUrl(detail[field]) : text(detail[field], detailFields[field][1])
+          return value ? [[field, value]] : []
+        }))
       })]]
     })),
   }

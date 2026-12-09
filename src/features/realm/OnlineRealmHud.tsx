@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from 'zustand'
-import { requireSupabase } from '../../lib/supabase'
+import { dataFrom, requireSupabase } from '../../lib/supabase'
 import { realmWorld } from '../multiplayer/realmWorld'
 import { realmUi } from './realmUi'
 import { useTask } from '../../ui/realmControls'
@@ -24,7 +24,12 @@ export function OnlineRealmHud() {
     </button>
     {expanded && <div className="realm-hud-actions">
       {identity.admin && <button type="button" onClick={() => { setExpanded(false); realmUi.setState({ panel: 'creator' }) }}>Creator Dashboard</button>}
-      <button type="button" onClick={() => { setExpanded(false); realmUi.setState({ panel: 'profile' }) }}>My Seeker Profile</button>
+      <button type="button" disabled={task.busy} onClick={() => void task.run(async () => {
+        const allowed = await dataFrom(requireSupabase().rpc('seeker_studio_access'))
+        if (!allowed || !realmUi.getState().online) throw new Error('Your Online Realm session is unavailable.')
+        setExpanded(false)
+        realmUi.setState({ panel: 'profile' })
+      })}>Seeker Studio</button>
       <a href={path} onClick={event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         event.preventDefault()

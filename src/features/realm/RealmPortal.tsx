@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { acceptOwnerInvitation, clearPasswordRecovery, dataFrom, passwordRecoveryReady, requireSupabase, supabase } from '../../lib/supabase'
 import { Crest, EntranceEffects } from '../../ui/Ornaments'
@@ -6,9 +6,10 @@ import { journey } from '../../state/journey'
 import { useTask } from '../../ui/realmControls'
 import { defaultSettings, getAccount, getSettings, parseAccount } from './accountData'
 import type { Account } from './accountData'
-import { realmUi } from './realmUi'
+import { realmAvailableHere, realmUi } from './realmUi'
 import { MeetSeeker, SeekerProfile } from './SeekerProfile'
 import './realm.css'
+import './studio.css'
 
 const CreatorSanctum = lazy(async () => ({ default: (await import('../admin/CreatorSanctum')).CreatorSanctum }))
 type AuthMode = 'signin' | 'signup' | 'forgot' | 'recovery'
@@ -54,6 +55,8 @@ export default function RealmPortal() {
   const motion = useStore(journey, state => state.motion)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
+  const studioDirty = useRef(false)
+  const markStudioDirty = useCallback((dirty: boolean) => { studioDirty.current = dirty }, [])
   const task = useTask()
   const invitationPage = new URLSearchParams(location.search).get('auth') === 'invite'
   const canSetPassword = session && (setupReady || (invitationPage && account?.role === 'admin' && account.verified))
@@ -166,7 +169,7 @@ export default function RealmPortal() {
 
   const liveAccount = account && account.verified && !account.suspended
   async function enterRealm() {
-    if (!liveAccount || !account.username) return
+    if (!realmAvailableHere || !liveAccount || !account.username) return
     setEntering(true)
     const still = motion === 'reduced' || (motion === 'system' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     realmUi.setState({ entryStartedAt: still ? null : performance.now() })
@@ -197,14 +200,35 @@ export default function RealmPortal() {
     }
   }, [panel, mode, liveAccount, account, settings.entry_allowed, settings.maintenance, online])
   const restricted = panel === 'creator' || panel === 'profile'
+  const studio = realmAvailableHere && panel === 'profile' && online && Boolean(liveAccount)
+  const canLeaveStudio = () => !studio || !studioDirty.current || window.confirm('Leave Seeker Studio and discard your unsaved changes?')
+  function dismissPanel() {
+    if (canLeaveStudio()) closePanel()
+  }
   const heading = panel === 'key' ? 'Key of Realms' : panel === 'creator' ? 'The Creator’s Sanctum' :
-    panel === 'profile' ? 'My Seeker Profile' : panel === 'meet' ? 'Meet Seeker' : 'Enter the Online Realm'
+    panel === 'profile' ? 'Seeker Studio' : panel === 'meet' ? 'Meet Seeker' : 'Enter the Online Realm'
 
-  return <dialog className={`realm-dialog${restricted ? ' realm-dialog--wide' : ''}`} ref={dialog} aria-labelledby="realm-title"
-    onCancel={event => { event.preventDefault(); if (entering) finishAnimation.current(); else closePanel() }}>
+  return <dialog className={`realm-dialog${studio ? ' studio-dialog' : restricted ? ' realm-dialog--wide' : ''}`} ref={dialog} aria-labelledby="realm-title"
+    data-reduced-motion={motion === 'reduced' || undefined}
+    onCancel={event => { event.preventDefault(); if (entering) finishAnimation.current(); else dismissPanel() }}>
     <header className="realm-header">
       <div><Crest /><h2 ref={title} tabIndex={-1} id="realm-title">{heading}</h2></div>
-      {!entering && <button className="content-button" type="button" onClick={closePanel}>Close</button>}
+      {studio && account && <nav className="studio-top" aria-label="Studio navigation">
+        <a href={`/${account.username}${account.visibility === 'published' ? '' : '?preview=1'}`} target="_blank" rel="noreferrer">My Portfolio</a>
+        <details className="studio-account"><summary>Account</summary><div className="studio-card">
+          <p>@{account.username}</p>
+          {account.role === 'admin' && <button type="button" className="quiet-button" onClick={() => {
+            if (canLeaveStudio()) realmUi.setState({ panel: 'creator' })
+          }}>Creator Dashboard</button>}
+          <button type="button" className="quiet-button" onClick={() => {
+            if (canLeaveStudio()) void task.run(async () => {
+              await (await import('../multiplayer/onlineRealm')).stopOnline()
+              closePanel()
+            })
+          }}>Switch to Solo Mode</button>
+        </div></details>
+      </nav>}
+      {!entering && <button className="content-button" type="button" onClick={dismissPanel}>{studio ? 'Return to Realm' : 'Close'}</button>}
     </header>
     {panel === 'key' && <div className="realm-key-panel">
       <div className="realm-key-seal" aria-hidden="true"><Crest /></div>
@@ -275,11 +299,10 @@ export default function RealmPortal() {
         {liveAccount && !settings.online_enabled && !settings.maintenance &&
           <p>{settings.entry_allowed ? 'Restricted Realm access is active for your account.' : 'The Online Realm is closed to the public.'}</p>}
         <div className="realm-actions">
-          {liveAccount && <button type="button" className="content-button content-button--primary"
+          {realmAvailableHere && liveAccount && <button type="button" className="content-button content-button--primary"
             disabled={task.busy || !settings.entry_allowed || settings.maintenance || online} onClick={() => void task.run(enterRealm)}>{online ? 'Online Realm Active' : 'Enter Online Realm'}</button>}
           {liveAccount && account.role === 'admin' && <button type="button" className="content-button"
             onClick={() => realmUi.setState({ panel: 'creator' })}>Creator Dashboard</button>}
-          {liveAccount && <button type="button" className="content-button" onClick={() => realmUi.setState({ panel: 'profile' })}>My Seeker Profile</button>}
           {online && <button type="button" className="content-button" onClick={() => void task.run(async () => {
             const { stopOnline } = await import('../multiplayer/onlineRealm')
             await stopOnline()
@@ -298,7 +321,8 @@ export default function RealmPortal() {
       {(task.message || confirmed) && <p role="status">{task.message || confirmed}</p>}
     </div>}
     {restricted && !online && <button type="button" className="quiet-button realm-return" onClick={() => realmUi.setState({ panel: 'account' })}>Back to Account</button>}
-    {panel === 'profile' && liveAccount && <SeekerProfile account={account} update={setAccount} />}
+    {studio && account && <SeekerProfile key={account.id} account={account} update={setAccount} onDirtyChange={markStudioDirty} />}
+    {panel === 'profile' && !studio && <p role="status">Enter the Online Realm to open Seeker Studio.</p>}
     {panel === 'creator' && liveAccount && account.role === 'admin' && <Suspense fallback={<p role="status">Opening the Sanctum…</p>}>
       <CreatorSanctum owner={account.id} />
     </Suspense>}

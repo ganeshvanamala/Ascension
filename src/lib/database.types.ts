@@ -212,6 +212,7 @@ export type Database = {
       publish_seeker: Rpc<{ p_publish: boolean }, Json>
       realm_roster: Rpc<{ p_client: string }, Json>
       realm_settings: Rpc<Record<never, never>, Json>
+      seeker_studio_access: Rpc<Record<never, never>, boolean>
       register_media: Rpc<{ p_bucket: string; p_path: string; p_label: string }, Json>
       report_seeker: Rpc<{ p_subject: string; p_reason: string }, undefined>
       request_account_deletion: Rpc<Record<never, never>, undefined>
