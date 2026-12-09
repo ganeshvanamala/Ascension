@@ -5,7 +5,10 @@ import { supabaseConfig } from './supabaseConfig'
 export const supabase = supabaseConfig ? createClient<Database>(supabaseConfig.url, supabaseConfig.key, {
   auth: {
     flowType: 'pkce', persistSession: true, autoRefreshToken: true,
-    detectSessionInUrl: (_url, params) => params.type !== 'invite',
+    // Let the SDK detect PKCE codes separately from implicit token callbacks.
+    // Owner invitations with fragment tokens are handled by acceptOwnerInvitation.
+    detectSessionInUrl: (_url, params) => params.type !== 'invite' && !params.code &&
+      Boolean(params.access_token || params.error || params.error_description || params.error_code),
   },
 }) : null
 

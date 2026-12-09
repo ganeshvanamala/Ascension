@@ -74,6 +74,17 @@ export default function RealmPortal() {
     const query = new URLSearchParams(location.search)
     const fragment = new URLSearchParams(location.hash.slice(1))
     if (query.has('error') || fragment.has('error')) setConfirmed('Sign-in was cancelled or could not be completed. Try again or continue with email.')
+    if (query.get('auth') === 'oauth' && query.has('code')) {
+      const showCallbackFailure = () => {
+        const url = new URL(location.href)
+        if (!current || !url.searchParams.has('code')) return
+        url.searchParams.delete('code')
+        url.searchParams.delete('sb_flow_id')
+        history.replaceState(null, '', url)
+        setConfirmed('Sign-in could not be completed. Start a new sign-in in this same browser profile.')
+      }
+      void client.auth.initialize().then(showCallbackFailure, showCallbackFailure)
+    }
     if (query.get('auth') === 'recovery' || query.get('auth') === 'invite') setMode('recovery')
     const synchronize = (signedIn: boolean) => {
       const pending = ++generation
