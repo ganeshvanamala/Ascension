@@ -40,7 +40,10 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
 }) {
   const group = useRef<Group>(null)
   const arms = useRef<(Group | null)[]>([])
+  const elbows = useRef<(Group | null)[]>([])
   const legs = useRef<(Group | null)[]>([])
+  const shins = useRef<(Group | null)[]>([])
+  const chest = useRef<Group>(null)
   const mantle = useRef<Group>(null)
   const wasVisible = useRef(false)
   const name = person?.name || avatar.name || 'Seeker'
@@ -74,11 +77,20 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
     const gait = self ? localPose.gait : packet?.gait
     const t = clock.elapsedTime
     const stride = gait === 'run' ? 0.72 : gait === 'walk' ? 0.36 : 0
-    const speed = gait === 'run' ? 10 : 6
+    const speed = gait === 'run' ? 10 : gait === 'walk' ? 6 : 1.67
+    const phase = gait === 'idle' || !gait ? t * speed : t * speed
+    const motion = stride || 0
+    if (chest.current) {
+      chest.current.rotation.x = gait === 'run' ? 0.075 : gait === 'walk' ? 0.035 : 0.018
+      chest.current.rotation.z = Math.cos(phase) * motion * 0.045
+      chest.current.position.y = reduced ? 0 : Math.sin(t * 1.67) * (gait === 'idle' ? 0.008 : 0.003)
+    }
     for (let i = 0; i < 2; i++) {
-      const swing = Math.sin(t * speed + i * Math.PI) * stride
-      if (arms.current[i]) arms.current[i]!.rotation.x = swing * 0.77
-      if (legs.current[i]) legs.current[i]!.rotation.x = -swing
+      const swing = Math.cos(phase + i * Math.PI)
+      if (arms.current[i]) arms.current[i]!.rotation.x = -swing * motion * (gait === 'run' ? 0.95 : 0.77)
+      if (elbows.current[i]) elbows.current[i]!.rotation.x = (0.12 + (gait === 'run' ? 0.44 : 0.18)) * (0.62 - swing * 0.28)
+      if (legs.current[i]) legs.current[i]!.rotation.x = swing * motion
+      if (shins.current[i]) shins.current[i]!.rotation.x = -Math.max(0, Math.sin(phase + i * Math.PI)) * motion * (gait === 'run' ? 1.3 : 1.05) - 0.035
     }
     if (mantle.current) mantle.current.rotation.x = reduced ? 0 : 0.009 * Math.sin(t * 1.2) + stride * 0.07
   })
@@ -94,14 +106,16 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
         <mesh geometry={rig.mantle} material={avatar.preset === 'scribe' ? colors.accent : colors.cloak} dispose={null} />
         <mesh geometry={rig.cloak} material={colors.cloak} dispose={null} />
       </group>
+      <group ref={chest}>
       {[-1, 1].map((side, i) => <group key={side} ref={node => { arms.current[i] = node }} position={[side * 0.273, 1.514, 0]} rotation-z={side * 0.14}>
         <mesh geometry={rig.upperArm} material={colors.robe} dispose={null} />
-        <group position-y={-0.29}><mesh geometry={rig.forearm} material={colors.robe} dispose={null} />
+        <group ref={node => { elbows.current[i] = node }} position-y={-0.29}><mesh geometry={rig.forearm} material={colors.robe} dispose={null} />
           <mesh geometry={rig.gloves} material={colors.cloak} dispose={null} /></group>
       </group>)}
+      </group>
       {[-1, 1].map((side, i) => <group key={side} ref={node => { legs.current[i] = node }} position={[side * 0.126, 0.95, 0]}>
         <mesh geometry={rig.thigh} material={colors.robe} dispose={null} />
-        <group position-y={-0.42}><mesh geometry={rig.shin} material={colors.robe} dispose={null} />
+        <group ref={node => { shins.current[i] = node }} position-y={-0.42}><mesh geometry={rig.shin} material={colors.robe} dispose={null} />
           <mesh geometry={rig.boots} material={colors.cloak} dispose={null} /></group>
       </group>)}
     </group>
