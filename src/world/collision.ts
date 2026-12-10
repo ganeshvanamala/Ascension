@@ -79,12 +79,12 @@ function castHorizontal(x: number, z: number, dx: number, dz: number, solid: Sol
   return { time: Math.max(0, time), nx: (ox + dx * time) / radius, nz: (oz + dz * time) / radius }
 }
 
-export function slideCapsule(position: Position, dx: number, dz: number, step: number, gateOpen = false) {
+export function slideCapsule(position: Position, dx: number, dz: number, step: number, gateOpen = false, extraSolids: readonly Solid[] = []) {
   let { x, z } = position
   let contact = ''
   for (let iteration = 0; iteration < 4 && Math.hypot(dx, dz) > epsilon; iteration++) {
     let hit: (Hit & { id: string }) | undefined
-    for (const solid of gateOpen ? openSolids : solids) {
+    for (const solid of [...(gateOpen ? openSolids : solids), ...extraSolids]) {
       if (!blocksPlayer(solid, position.y, step)) continue
       const impact = castHorizontal(x, z, dx, dz, solid, playerRadius)
       if (impact && (!hit || impact.time < hit.time)) hit = { ...impact, id: solid.id }

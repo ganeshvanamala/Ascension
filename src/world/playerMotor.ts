@@ -1,6 +1,7 @@
 import { groundAt, maxStep, occupies, slideCapsule } from './collision.ts'
 import { spawn } from './courtyard.ts'
 import type { Position } from './courtyard.ts'
+import type { Solid } from './courtyard.ts'
 
 export type MoveIntent = { right: number; forward: number; sprint: boolean }
 export const walkSpeed = 3.35
@@ -44,7 +45,7 @@ export function createPlayerMotor() {
     return true
   }
 
-  function tick(dt: number, move: MoveIntent, cameraYaw: number, gateOpen: boolean) {
+  function tick(dt: number, move: MoveIntent, cameraYaw: number, gateOpen: boolean, extraSolids: readonly Solid[]) {
     const amount = Math.max(1, Math.hypot(move.right, move.forward))
     const right = move.right / amount
     const forward = move.forward / amount
@@ -55,7 +56,7 @@ export function createPlayerMotor() {
     vx = damp(vx, targetX, rate, dt)
     vz = damp(vz, targetZ, rate, dt)
     const supported = Math.abs(position.y - groundAt(position.x, position.z, position.y + 0.01)) < 0.025
-    const horizontal = slideCapsule(position, vx * dt, vz * dt, supported ? maxStep : 0, gateOpen)
+    const horizontal = slideCapsule(position, vx * dt, vz * dt, supported ? maxStep : 0, gateOpen, extraSolids)
     const dx = horizontal.x - position.x
     const dz = horizontal.z - position.z
     const traversed = Math.hypot(dx, dz)
@@ -78,12 +79,12 @@ export function createPlayerMotor() {
     if (traversed > 0.0012) pose.yaw = dampAngle(pose.yaw, Math.atan2(-dx, -dz), 13, dt)
   }
 
-  function advance(elapsed: number, move: MoveIntent, cameraYaw: number, gateOpen = false) {
+  function advance(elapsed: number, move: MoveIntent, cameraYaw: number, gateOpen = false, extraSolids: readonly Solid[] = []) {
     const dt = Math.max(0, Math.min(elapsed, 0.12))
     remainder += dt
     while (remainder >= simulationStep) {
       remainder -= simulationStep
-      tick(simulationStep, move, cameraYaw, gateOpen)
+      tick(simulationStep, move, cameraYaw, gateOpen, extraSolids)
     }
     pose.x = position.x
     pose.z = position.z

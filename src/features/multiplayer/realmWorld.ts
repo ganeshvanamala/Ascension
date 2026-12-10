@@ -2,6 +2,7 @@ import { createStore } from 'zustand/vanilla'
 import { gateZ, bounds, stairTop } from '../../world/courtyard.ts'
 import type { Position } from '../../world/courtyard.ts'
 import { groundAt, maxStep, occupies } from '../../world/collision.ts'
+import type { Solid } from '../../world/courtyard.ts'
 import type { AvatarAppearance } from '../realm/accountData'
 
 export const realmKeyRock = { x: -12.3, z: 19, radius: 2.16 }
@@ -9,7 +10,7 @@ export const realmKeyRock = { x: -12.3, z: 19, radius: 2.16 }
 export type Gait = 'idle' | 'walk' | 'run'
 export type PosePacket = Position & { v: 1; session: string; seq: number; yaw: number; gait: Gait; visible: boolean }
 export type RealmSeeker = {
-  id: string; session?: string; name: string; avatar: AvatarAppearance; published: boolean; offline: boolean; position?: Position;
+  id: string; session?: string; username: string; name: string; avatar: AvatarAppearance; published: boolean; offline: boolean; position?: Position;
 }
 
 export const realmWorld = createStore<{ seekers: readonly RealmSeeker[]; local: AvatarAppearance | null }>(
@@ -17,6 +18,15 @@ export const realmWorld = createStore<{ seekers: readonly RealmSeeker[]; local: 
 )
 export const remotePoses = new Map<string, { packet: PosePacket; at: number }>()
 export const localPose = { position: { x: 0, y: 0, z: 15 }, yaw: 0, gait: 'idle' as Gait, visible: false }
+
+export function realmAvatarSolids(): Solid[] {
+  const now = performance.now()
+  return realmWorld.getState().seekers.flatMap(person => {
+    const sample = remotePoses.get(person.id)
+    const target = person.offline ? person.position : sample && sample.packet.visible && now - sample.at < 2500 ? sample.packet : undefined
+    return target ? [{ kind: 'round' as const, id: `seeker-${person.id}`, x: target.x, y: target.y, z: target.z, radius: 0.48, bottom: target.y, top: target.y + 1.86 }] : []
+  })
+}
 
 export function isCourtyard(position: Position) {
   return position.x > bounds.minX && position.x < bounds.maxX && position.z > gateZ + 0.62 && position.z < bounds.maxZ
@@ -72,5 +82,5 @@ export function nearbySeeker(position: Position, now: number) {
     const range = Math.hypot(target.x - position.x, target.z - position.z)
     if (range < distance) { distance = range; nearest = person }
   }
-  return nearest && { id: nearest.id, name: nearest.name }
+  return nearest && { id: nearest.id, name: nearest.username || nearest.name }
 }

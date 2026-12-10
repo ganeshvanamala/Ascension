@@ -20,7 +20,7 @@ test('Realm pose packets are scoped to the server roster session and bounded by 
 
 test('offline placements are unique, stable within a session and clear of scenery and the main path', () => {
   const profiles: RealmSeeker[] = Array.from({ length: 8 }, (_, index) => ({
-    id: `profile-${index}`, name: `Seeker ${index}`, published: true, offline: true,
+    id: `profile-${index}`, username: `seeker_${index}`, name: `Seeker ${index}`, published: true, offline: true,
     avatar: { name: '', robe: '#443344', cloak: '#223344', accent: 'gold', preset: 'pilgrim' },
   }))
   const placed = placeOffline(profiles, 'session-a')

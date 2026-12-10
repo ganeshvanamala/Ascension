@@ -53,7 +53,8 @@ function decodeRoster(value: unknown, offline: boolean): RealmSeeker[] {
     const item = record(row)
     const id = text(item.id), session = text(item.session_id)
     if (!uuidPattern.test(id) || (!offline && !uuidPattern.test(session))) return []
-    return [{ id, session: offline ? undefined : session, name: text(item.name, 160) || 'Seeker',
+    const username = text(item.username, 30)
+    return [{ id, session: offline ? undefined : session, username: username || text(item.name, 30) || 'seeker', name: text(item.name, 160) || username || 'Seeker',
       avatar: parseAvatar(item.avatar), published: item.published === true, offline }]
   })
 }

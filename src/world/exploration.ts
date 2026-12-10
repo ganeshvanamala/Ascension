@@ -8,6 +8,7 @@ import { gateIsOpen } from '../state/persistence.ts'
 import type { Checkpoint } from '../state/persistence.ts'
 import type { Interaction, Sequence } from '../state/journey.ts'
 import { canTraverse } from './collision.ts'
+import { realmAvatarSolids } from '../features/multiplayer/realmWorld.ts'
 import { altarApproach, chamber, chamberEntrance, insideChamber, pedestals } from './chamber.ts'
 import { essences, findEssence } from '../content/essences.ts'
 import type { EssenceId } from '../content/essences.ts'
@@ -107,7 +108,7 @@ export function createExploration() {
     const open = gateIsOpen(checkpoint)
     if (!locked) {
       rig.orbit(intent.horizontal, intent.vertical)
-      player.advance(dt, intent.move, cameraYaw, open)
+      player.advance(dt, intent.move, cameraYaw, open, realmAvatarSolids())
     }
     state.view = rig.update(player.pose, dt, reduced, narrow, open)
     cameraYaw = state.view.yaw

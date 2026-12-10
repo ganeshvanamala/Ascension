@@ -47,7 +47,7 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
   const nameSprite = useRef<Sprite>(null)
   const mantle = useRef<Group>(null)
   const wasVisible = useRef(false)
-  const name = person?.name || avatar.name || 'Seeker'
+  const name = person?.username || person?.name || avatar.name || 'Seeker'
   const colors = useMemo(() => {
     const cloth = (color: string) => new MeshStandardMaterial({ color, roughness: 0.83, side: DoubleSide })
     const robe = cloth(avatar.robe)
@@ -154,7 +154,7 @@ function RegistryBoard({ seekers }: { seekers: readonly RealmSeeker[] }) {
         context.fillStyle = cloak; context.beginPath(); context.arc(116, y - 13, 9, 0, Math.PI * 2); context.fill()
         context.fillStyle = robe; context.beginPath(); context.moveTo(103, y + 8); context.quadraticCurveTo(116, y - 5, 129, y + 8); context.closePath(); context.fill()
         context.strokeStyle = accentColor; context.lineWidth = 2; context.stroke()
-        context.fillStyle = seeker.offline ? '#958b98' : '#ffe7b2'; context.font = '26px Georgia'; context.fillText(seeker.name, 148, y)
+        context.fillStyle = seeker.offline ? '#958b98' : '#ffe7b2'; context.font = '26px Georgia'; context.fillText(`@${seeker.username || seeker.name}`, 148, y)
         context.textAlign = 'right'; context.font = '18px Georgia'; context.fillStyle = seeker.offline ? '#665d69' : '#9bd8bb'; context.fillText(seeker.offline ? 'AWAY' : 'IN THE REALM', 790, y)
         context.textAlign = 'left'; context.font = '26px Georgia'
       })
