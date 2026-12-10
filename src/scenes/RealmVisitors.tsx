@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, Color, DoubleSide, Group, MeshStandardMaterial, SRGBColorSpace } from 'three'
+import { CanvasTexture, Color, DoubleSide, Group, MeshStandardMaterial, Sprite, SRGBColorSpace } from 'three'
 import { useStore } from 'zustand'
 import { buildLearner } from '../models/learner'
 import { damp, dampAngle } from '../world/playerMotor'
@@ -44,13 +44,15 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
   const legs = useRef<(Group | null)[]>([])
   const shins = useRef<(Group | null)[]>([])
   const chest = useRef<Group>(null)
+  const nameSprite = useRef<Sprite>(null)
   const mantle = useRef<Group>(null)
   const wasVisible = useRef(false)
   const name = person?.name || avatar.name || 'Seeker'
   const colors = useMemo(() => {
     const cloth = (color: string) => new MeshStandardMaterial({ color, roughness: 0.83, side: DoubleSide })
-    return { robe: cloth(avatar.robe), cloak: cloth(avatar.cloak),
-      accent: cloth(accent[avatar.accent]), face: cloth('#0b090e') }
+    const robe = cloth(avatar.robe)
+    const cloak = cloth(avatar.cloak)
+    return { robe, cloak, accent: cloth(accent[avatar.accent]), face: cloth('#0b090e') }
   }, [avatar.robe, avatar.cloak, avatar.accent])
   const label = useMemo(() => makeLabel(name), [name])
   useEffect(() => () => { for (const material of Object.values(colors)) material.dispose() }, [colors])
@@ -75,6 +77,12 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
     root.rotation.y = interpolate ? dampAngle(root.rotation.y, angle, 13, dt) : angle
     wasVisible.current = true
     const gait = self ? localPose.gait : packet?.gait
+    const distance = self || !localPose.visible ? Infinity : Math.hypot(position.x - localPose.position.x, position.z - localPose.position.z)
+    if (nameSprite.current) nameSprite.current.visible = distance < 7.5
+    colors.robe.emissive.set(person?.offline ? '#050407' : avatar.robe)
+    colors.robe.emissiveIntensity = person?.offline ? 0.03 : 0.18
+    colors.cloak.emissive.set(person?.offline ? '#050407' : avatar.cloak)
+    colors.cloak.emissiveIntensity = person?.offline ? 0.02 : 0.12
     const t = clock.elapsedTime
     const stride = gait === 'run' ? 0.72 : gait === 'walk' ? 0.36 : 0
     const speed = gait === 'run' ? 10 : gait === 'walk' ? 6 : 1.67
@@ -119,9 +127,48 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
           <mesh geometry={rig.boots} material={colors.cloak} dispose={null} /></group>
       </group>)}
     </group>
-    {!self && <sprite position={[0, 2.48, 0]} scale={[2.8, 0.58, 1]}>
+    {!self && <sprite ref={nameSprite} position={[0, 2.48, 0]} scale={[2.8, 0.58, 1]} visible={false}>
       <spriteMaterial map={label} transparent depthWrite={false} toneMapped={false} />
     </sprite>}
+  </group>
+}
+
+function RegistryBoard({ seekers }: { seekers: readonly RealmSeeker[] }) {
+  const rankedSeekers = useMemo(() => [...seekers].sort((a, b) => Number(a.offline) - Number(b.offline) || Number(b.published) - Number(a.published) || a.name.localeCompare(b.name)), [seekers])
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 900; canvas.height = 560
+    const context = canvas.getContext('2d')
+    if (context) {
+      context.fillStyle = '#120d14'; context.fillRect(0, 0, canvas.width, canvas.height)
+      context.strokeStyle = '#c8954f'; context.lineWidth = 10; context.strokeRect(16, 16, canvas.width - 32, canvas.height - 32)
+      context.strokeStyle = '#60442c'; context.lineWidth = 3; context.strokeRect(32, 32, canvas.width - 64, canvas.height - 64)
+      context.textAlign = 'center'; context.fillStyle = '#f5d69b'; context.font = '700 42px Georgia'; context.fillText('REALM LEADERBOARD', 450, 87)
+      context.font = '22px Georgia'; context.fillStyle = '#bd9764'; context.fillText('Seekers of the shared courtyard', 450, 120)
+      context.textAlign = 'left'; context.font = '26px Georgia'
+      rankedSeekers.slice(0, 10).forEach((seeker, index) => {
+        const y = 174 + index * 34
+        const robe = seeker.avatar.robe, cloak = seeker.avatar.cloak, accentColor = accent[seeker.avatar.accent]
+        context.fillStyle = seeker.offline ? '#5b5260' : '#7dffc1'; context.beginPath(); context.arc(66, y - 8, 7, 0, Math.PI * 2); context.fill()
+        context.fillStyle = '#bd9764'; context.font = '20px Georgia'; context.fillText(`${index + 1}`, 84, y - 1)
+        context.fillStyle = cloak; context.beginPath(); context.arc(116, y - 13, 9, 0, Math.PI * 2); context.fill()
+        context.fillStyle = robe; context.beginPath(); context.moveTo(103, y + 8); context.quadraticCurveTo(116, y - 5, 129, y + 8); context.closePath(); context.fill()
+        context.strokeStyle = accentColor; context.lineWidth = 2; context.stroke()
+        context.fillStyle = seeker.offline ? '#958b98' : '#ffe7b2'; context.font = '26px Georgia'; context.fillText(seeker.name, 148, y)
+        context.textAlign = 'right'; context.font = '18px Georgia'; context.fillStyle = seeker.offline ? '#665d69' : '#9bd8bb'; context.fillText(seeker.offline ? 'AWAY' : 'IN THE REALM', 790, y)
+        context.textAlign = 'left'; context.font = '26px Georgia'
+      })
+      if (!rankedSeekers.length) { context.textAlign = 'center'; context.fillStyle = '#958b98'; context.font = '24px Georgia'; context.fillText('No seekers have entered yet', 450, 210) }
+    }
+    const result = new CanvasTexture(canvas); result.colorSpace = SRGBColorSpace; return result
+  }, [rankedSeekers])
+  useEffect(() => () => texture.dispose(), [texture])
+  return <group position={[7.4, 3.15, 11.4]} rotation-y={-0.35}>
+    <mesh position={[0, 0, -0.08]}><boxGeometry args={[4.8, 3.35, 0.16]} /><meshStandardMaterial color="#3a2119" roughness={0.68} metalness={0.42} /></mesh>
+    <mesh position={[0, 0, 0.02]}><planeGeometry args={[4.58, 2.85]} /><meshBasicMaterial map={texture} toneMapped={false} /></mesh>
+    <mesh position-y={1.54}><boxGeometry args={[5.05, 0.12, 0.22]} /><meshStandardMaterial color="#c8954f" roughness={0.42} metalness={0.65} /></mesh>
+    <mesh position-y={-1.54}><boxGeometry args={[5.05, 0.12, 0.22]} /><meshStandardMaterial color="#c8954f" roughness={0.42} metalness={0.65} /></mesh>
+    <pointLight position={[0, 0, 0.4]} color="#ffc778" intensity={1.5} distance={7} decay={2} />
   </group>
 }
 
@@ -144,6 +191,7 @@ export function RealmVisitors({ reduced }: { reduced: boolean }) {
   const { seekers, local } = useStore(realmWorld)
   const rig = useSeekerRig()
   return <>
+    <RegistryBoard seekers={seekers} />
     {local && <SeekerFigure rig={rig} avatar={local} self reduced={reduced} />}
     {seekers.map(person => <SeekerFigure key={person.id} rig={rig} person={person} avatar={person.avatar} reduced={reduced} />)}
   </>
