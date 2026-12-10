@@ -1,0 +1,13 @@
+# Vercel installs dependencies and runs the build remotely.
+node_modules
+.git
+.github
+.browser-profile
+dist
+docs
+tests
+test-results
+supabase
+scripts
+.env*
+AGENTS.md
