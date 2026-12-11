@@ -88,7 +88,7 @@ export function parseAvatar(value: unknown): AvatarAppearance {
 
 export type Account = {
   id: string; role: 'admin' | 'seeker'; verified: boolean; suspended: boolean; username: string;
-  profile: SeekerProfile; visibility: 'private' | 'published' | 'hidden'; avatar: AvatarAppearance; deletionRequested: boolean;
+  profile: SeekerProfile; visibility: 'private' | 'public' | 'friends' | 'hidden'; avatar: AvatarAppearance; deletionRequested: boolean;
 }
 
 export function parseAccount(value: unknown): Account | null {
@@ -97,7 +97,7 @@ export function parseAccount(value: unknown): Account | null {
   return {
     id: data.id, role: data.role, verified: data.verified === true, suspended: data.status === 'suspended',
     username: text(data.username, 30), profile: parseProfile(data.profile), avatar: parseAvatar(data.avatar),
-    visibility: data.visibility === 'published' || data.visibility === 'hidden' ? data.visibility : 'private',
+    visibility: data.visibility === 'public' || data.visibility === 'friends' || data.visibility === 'hidden' ? data.visibility : 'private',
     deletionRequested: data.deletion_requested === true,
   }
 }

@@ -8,7 +8,7 @@ function foundKey() {
   catch { return false }
 }
 
-export type RealmPanel = 'key' | 'account' | 'creator' | 'profile' | 'meet'
+export type RealmPanel = 'key' | 'account' | 'creator' | 'profile' | 'meet' | 'help' | 'friends'
 
 export const realmUi = createStore<{
   discovered: boolean
@@ -21,7 +21,23 @@ export const realmUi = createStore<{
   entryStartedAt: number | null
   notice: string
   recovery: boolean
-}>(() => ({ discovered: foundKey(), panel: null, nearby: null, keyNearby: false, target: null, online: false, identity: null, entryStartedAt: null, notice: '', recovery: false }))
+  onboarding: boolean
+  realmGoal: string
+  friendsPending: number
+}>(() => ({ discovered: foundKey(), panel: null, nearby: null, keyNearby: false, target: null, online: false, identity: null, entryStartedAt: null, notice: '', recovery: false, onboarding: false, friendsPending: 0,
+  realmGoal: 'Explore the courtyard, then build your Seeker portfolio when you are ready.' }))
+
+const onboardingPrefix = 'ascension.realm-onboarding.'
+
+export function hasCompletedOnboarding(username: string) {
+  try { return localStorage.getItem(`${onboardingPrefix}${username}`) === 'complete' }
+  catch { return false }
+}
+
+export function completeOnboarding(username: string) {
+  try { localStorage.setItem(`${onboardingPrefix}${username}`, 'complete') } catch { /* Keep the tour available for this session. */ }
+  realmUi.setState({ onboarding: false })
+}
 
 export function discoverRealmKey() {
   if (!realmAvailableHere) return

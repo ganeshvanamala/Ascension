@@ -213,6 +213,17 @@ export type Database = {
       realm_roster: Rpc<{ p_client: string }, Json>
       realm_settings: Rpc<Record<never, never>, Json>
       seeker_studio_access: Rpc<Record<never, never>, boolean>
+      portfolio_access: Rpc<{ p_username: string }, Json>
+      seeker_identity: Rpc<{ p_subject: string }, Json>
+      search_seekers: Rpc<{ p_query: string }, Json>
+      my_friend_requests: Rpc<Record<never, never>, Json>
+      my_friends: Rpc<Record<never, never>, Json>
+      send_friend_request: Rpc<{ p_subject: string }, Json>
+      cancel_friend_request: Rpc<{ p_request: string }, undefined>
+      respond_friend_request: Rpc<{ p_request: string; p_accept: boolean }, undefined>
+      remove_friend: Rpc<{ p_subject: string }, undefined>
+      block_seeker: Rpc<{ p_subject: string; p_block: boolean }, undefined>
+      set_seeker_visibility: Rpc<{ p_visibility: string }, Json>
       register_media: Rpc<{ p_bucket: string; p_path: string; p_label: string }, Json>
       report_seeker: Rpc<{ p_subject: string; p_reason: string }, undefined>
       request_account_deletion: Rpc<Record<never, never>, undefined>

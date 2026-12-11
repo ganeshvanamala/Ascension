@@ -16,7 +16,7 @@ body:has(.studio-dialog[open]) .arrival-ui { visibility: hidden; }
 .studio-account > .studio-card { position: absolute; z-index: 5; top: 100%; right: 0; min-width: 12rem; }
 .studio { max-width: 1530px; margin-inline: auto; padding: clamp(.9rem, 3vw, 2rem) clamp(.8rem, 4vw, 3rem) max(2rem, env(safe-area-inset-bottom)); }
 .studio-overview {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(175px, 300px) auto; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(175px, 300px) auto minmax(0, auto); align-items: center;
   gap: clamp(.7rem, 3vw, 2rem); margin-bottom: 1.1rem; padding: 1rem clamp(.85rem, 2.5vw, 1.6rem);
   border-block: 1px solid #bd95555e; background: radial-gradient(ellipse at 15% 0, #89643838, transparent 65%), #101322d4;
 }
@@ -32,6 +32,11 @@ body:has(.studio-dialog[open]) .arrival-ui { visibility: hidden; }
 .studio-meter progress::-moz-progress-bar { background: linear-gradient(90deg, #a66a32, #eab354 78%, #ffe4a4); border-radius: 2rem; }
 .studio-visibility { justify-self: start; margin: 0; border: 1px solid #ad8049; padding: .4rem .85rem; border-radius: 2rem; color: #ffe0a5; background: #694a2e3d; font-size: .85rem; }
 .studio-visibility[data-visibility='published'] { color: #cee8bc; border-color: #87ae7495; background: #465c364f; }
+.studio-visibility[data-visibility='public'], .studio-visibility[data-visibility='friends'] { color: #cee8bc; border-color: #87ae7495; background: #465c364f; }
+.studio-visibility-control { display: grid; gap: .22rem; color: #d9c29e; font-size: .75rem; }
+.studio-visibility-control select { min-height: 38px; padding: .35rem .5rem; border: 1px solid #a9874e; border-radius: .35rem; color: #ffe7bd; background: #171321; font: inherit; }
+.studio-overview-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .4rem; grid-row: auto !important; }
+.studio-overview-actions .content-button { min-height: 42px; white-space: nowrap; }
 .studio-overview .studio-upload-shortcut { display: none; }
 .studio-layout { display: grid; gap: clamp(.7rem, 1.4vw, 1.1rem); grid-template-columns: minmax(182px, 235px) minmax(0, 1fr) minmax(215px, 285px); align-items: start; }
 .studio-card { min-width: 0; position: relative; padding: clamp(.85rem, 1.45vw, 1.3rem); border: 1px solid #b78b4e; border-radius: .65rem; background: linear-gradient(145deg, #171b2af7, #10101bf7); box-shadow: inset 0 0 0 3px #b78b4e16, 0 .65rem 1.4rem #04040885; }
@@ -83,6 +88,7 @@ body:has(.studio-dialog[open]) .arrival-ui { visibility: hidden; }
 .studio-selected-file button { flex-shrink: 0; }
 .studio-consent input { width: 1rem; height: 1rem; flex: none; margin: .14rem 0 0; accent-color: #e5ad58; }
 .studio-review-entry { border-bottom: 1px solid #a9874e55; padding-bottom: .6rem; }
+.realm-help-copy { color: #cbb99d; font-size: .8rem; line-height: 1.45; }
 .studio-review-columns { margin-block: .9rem; }
 .studio-review-columns > section { min-width: 0; padding: .65rem .8rem; border: 1px solid #b78b4e5c; border-radius: .55rem; background: #211b2a; overflow-wrap: anywhere; }
 
@@ -108,6 +114,7 @@ body:has(.studio-dialog[open]) .arrival-ui { visibility: hidden; }
   .studio-side { grid-column: 2; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); }
   .studio-overview .studio-upload-shortcut { display: inline-flex; grid-column: 3; justify-content: center; }
   .studio-overview .studio-visibility { grid-column: 3; }
+  .studio-overview-actions { grid-column: 3; justify-content: flex-start; }
   .studio-overview > div { grid-row: span 2; }
 }
 @media (max-width: 720px) {
@@ -125,6 +132,8 @@ body:has(.studio-dialog[open]) .arrival-ui { visibility: hidden; }
   .studio-overview > div:first-child, .studio-meter { grid-column: 1 / -1; }
   .studio-overview .studio-visibility { grid-column: 1; }
   .studio-overview .studio-upload-shortcut { grid-column: 2; }
+  .studio-overview-actions { grid-column: 1 / -1; justify-content: stretch; }
+  .studio-overview-actions .content-button { flex: 1 1 10rem; justify-content: center; }
   .studio-editor { min-height: 0; }
   .studio-actions span { order: -1; flex-basis: 100%; }
   .studio-actions .content-button { flex: 1 1 auto; justify-content: center; }

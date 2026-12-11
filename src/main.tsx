@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './components/App'
 import { initializePersonalPortfolio } from './content/publishedPortfolio'
 import { initializePersonalJourney } from './state/journey'
+import { PortfolioAccess } from './ui/PortfolioAccess'
 import './ui/styles.css'
 
 const root = createRoot(document.getElementById('root')!)
@@ -13,6 +14,10 @@ else {
   void import('./content/personalPortfolio').then(({ loadPersonalPortfolio }) => loadPersonalPortfolio(path, preview)).then(result => {
     if (!result) {
       root.render(<main className="portfolio-view"><h1>Portfolio Not Found</h1><a href="/">Return to The Ascension</a></main>)
+      return
+    }
+    if ('accessDenied' in result) {
+      root.render(<PortfolioAccess username={result.username} signInRequired={result.accessDenied === 'sign-in'} />)
       return
     }
     initializePersonalJourney(preview ? `${result.id}.preview` : result.id)

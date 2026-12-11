@@ -36,6 +36,76 @@
 .realm-transit--still :is(.realm-transit-ring, .entrance-effects) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .realm-transit :is(.realm-transit-ring, .entrance-effects) { animation: none; } }
 .realm-dialog::backdrop { background: #0a0810b8; backdrop-filter: blur(5px); }
+.realm-hud {
+  top: max(4.35rem, calc(env(safe-area-inset-top) + 3.9rem)); left: max(12px, env(safe-area-inset-left)); right: auto;
+  width: min(292px, calc(100vw - 24px)); display: grid; gap: .45rem; pointer-events: none;
+}
+.realm-hud > * { pointer-events: auto; }
+.realm-hud-status { display: flex; align-items: center; gap: .45rem; padding: .42rem .65rem; border: 1px solid #a77c48; border-radius: .45rem; background: #0e0b13e8; box-shadow: 0 .45rem 1.2rem #05030888; color: #f7ddb0; font-size: .78rem; letter-spacing: .03em; }
+.realm-hud-status strong { margin-left: auto; color: #bfe1bb; font-size: .7rem; font-weight: 500; }
+.realm-hud-live { width: .48rem; height: .48rem; border-radius: 50%; background: #87d59c; box-shadow: 0 0 .65rem #87d59c; }
+.realm-hud-navigation { display: grid; gap: .2rem; padding: .35rem; border: 1px solid #8f6a40; border-radius: .5rem; background: #110d16e8; box-shadow: 0 .65rem 1.5rem #0503088f; }
+.realm-hud-link { display: flex; align-items: center; gap: .58rem; width: 100%; min-height: 37px; padding: .42rem .55rem; border: 1px solid transparent; border-radius: .3rem; color: #eed9b5; background: transparent; text-decoration: none; text-align: left; font: inherit; font-size: .8rem; cursor: pointer; }
+.realm-hud-link span { width: 1.2rem; color: #e4b465; text-align: center; font-size: 1rem; }
+.realm-hud-link:hover, .realm-hud-link:focus-visible { border-color: #c79855; background: #694a2e55; color: #fff0cd; outline: none; }
+.realm-hud-link--active { background: #6548274d; border-color: #a9804d8c; }
+.realm-hud-link:disabled { opacity: .58; cursor: wait; }
+.realm-hud-goal { padding: .5rem .65rem; border-left: 2px solid #d3a15a; background: #0d0b13d9; box-shadow: 0 .35rem 1rem #05030866; }
+.realm-hud-goal span { color: #e6b86e; font-size: .65rem; text-transform: uppercase; letter-spacing: .14em; }
+.realm-hud-goal p { margin: .2rem 0 0; color: #d8c7ad; font-size: .74rem; line-height: 1.35; }
+.realm-hud-account { position: relative; }
+.realm-hud-account > summary { display: flex; align-items: center; gap: .45rem; min-height: 39px; padding: .35rem .55rem; border: 1px solid #8f6a40; border-radius: .45rem; background: #110d16e8; color: #f6ddb1; cursor: pointer; list-style: none; font-size: .78rem; }
+.realm-hud-account > summary::-webkit-details-marker { display: none; }
+.realm-hud-account > summary > span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.realm-hud-avatar { width: 1.55rem; height: 1.55rem; border: 1px solid #c99951; border-radius: 50%; display: inline-grid; place-items: center; flex: none; color: #fff0c7; }
+.realm-hud-account-menu { display: grid; gap: .15rem; margin-top: .25rem; padding: .35rem; border: 1px solid #8f6a40; border-radius: .45rem; background: #110d16f5; box-shadow: 0 .65rem 1.5rem #050308aa; }
+.realm-hud-account-menu :is(button,a) { min-height: 37px; padding: .42rem .55rem; border: 1px solid transparent; color: #eed9b5; background: transparent; text-align: left; text-decoration: none; font: inherit; font-size: .78rem; cursor: pointer; }
+.realm-hud-account-menu :is(button,a):hover, .realm-hud-account-menu :is(button,a):focus-visible { border-color: #c79855; background: #694a2e55; outline: none; }
+.realm-hud-account-menu p { margin: .3rem; color: #f3c979; font-size: .72rem; }
+.realm-help-panel { display: grid; gap: 1rem; }
+.realm-help-panel > .realm-lead { margin: 0; }
+.realm-help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.realm-help-grid .realm-panel { display: grid; align-content: start; gap: .35rem; }
+.realm-help-grid h3 { margin: 0; }
+.realm-help-grid p { margin: 0 0 .25rem; color: #d8c8b0; line-height: 1.45; font-size: .88rem; }
+.realm-meet-empty { display: grid; gap: .55rem; }
+.realm-meet-empty h3, .realm-meet-empty p { margin: 0; }
+.friends-panel { display: grid; gap: .9rem; }
+.friends-intro p { margin: .25rem 0; color: #d7c6aa; line-height: 1.45; }
+.friends-list { display: grid; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.friends-row { display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .55rem .65rem; border: 1px solid #9d77465f; border-radius: .45rem; background: #1d1723; }
+.friends-row > span:nth-child(2) { display: grid; gap: .1rem; min-width: 0; flex: 1; }
+.friends-row small { color: #cbb99d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friends-row-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .35rem; flex: 0 1 auto; }
+.friends-row-actions :is(button,a) { min-height: 36px; padding: .35rem .55rem; font-size: .76rem; }
+.friends-row-actions em { color: #b8dfb6; font-size: .75rem; font-style: normal; }
+.friends-presence { width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: #6f6870; box-shadow: inset 0 0 0 1px #a49a9a; }
+.friends-presence.is-online { background: #8ed19c; box-shadow: 0 0 .65rem #8ed19c; }
+.friends-empty { color: #cbb99d; padding: .8rem; border: 1px dashed #9d77465f; border-radius: .45rem; }
+.realm-onboarding { width: min(560px, calc(100vw - 28px)); padding: clamp(1.2rem, 4vw, 2.3rem); color: #f8e5c2; text-align: center; background: radial-gradient(ellipse at 50% 0, #4c301c, #18131d 58%, #100e16); border: 1px solid #d19a50; border-radius: .7rem; box-shadow: 0 0 0 4px #b8793738, 0 1.5rem 4rem #050308dd; }
+.realm-onboarding::backdrop { background: #07050dcc; backdrop-filter: blur(7px); }
+.realm-onboarding-mark { display: grid; place-items: center; width: 3.8rem; height: 3.8rem; margin: 0 auto .8rem; border: 1px solid #d3a15a; border-radius: 50%; background: #9c642d45; box-shadow: 0 0 1.7rem #ca873d77; }
+.realm-onboarding-mark .crest { width: 2rem; height: 2rem; }
+.realm-onboarding h2 { margin: .2rem 0 .65rem; font: clamp(1.45rem, 5vw, 2.1rem) var(--display); color: #ffe5ae; }
+.realm-onboarding-body { max-width: 44ch; margin: 0 auto; color: #dfcfb8; line-height: 1.6; }
+.realm-onboarding-progress { display: flex; justify-content: center; gap: .4rem; margin: 1.2rem 0 .7rem; }
+.realm-onboarding-progress span { width: .45rem; height: .45rem; border-radius: 50%; background: #826345; }
+.realm-onboarding-progress span.is-current { width: 1.4rem; border-radius: 1rem; background: #f0bd69; box-shadow: 0 0 .65rem #e0a34f; }
+.realm-onboarding-actions { justify-content: center; }
+.realm-onboarding-actions .quiet-button { min-height: 42px; }
+.realm-onboarding-shortcuts { display: grid; gap: .35rem; margin-top: .7rem; padding-top: .8rem; border-top: 1px solid #bd955548; }
+.realm-onboarding-shortcuts .content-button { justify-content: center; }
+.realm-onboarding-shortcuts small { color: #bca98e; }
+@media (max-width: 720px) {
+  .realm-hud { top: max(4.15rem, calc(env(safe-area-inset-top) + 3.7rem)); bottom: auto; left: max(10px, env(safe-area-inset-left)); width: min(310px, calc(100vw - 20px)); }
+  .realm-hud-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .realm-hud-link { min-height: 42px; font-size: .75rem; }
+  .realm-hud-link:last-child { grid-column: 1 / -1; }
+  .realm-hud-goal { display: none; }
+  .realm-help-grid { grid-template-columns: 1fr; }
+  .friends-row { align-items: flex-start; flex-wrap: wrap; }
+  .friends-row-actions { width: 100%; justify-content: flex-start; padding-left: 1.2rem; }
+}
 .realm-header { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 17px; }
 .realm-header > div { display: flex; gap: 11px; align-items: center; }
 .realm-dialog h2, .realm-dialog h3, .realm-dialog h4 { font-family: var(--display); color: #f8dca6; margin: .4em 0; }

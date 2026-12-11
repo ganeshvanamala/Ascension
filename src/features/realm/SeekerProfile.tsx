@@ -8,6 +8,7 @@ import { accentColors, avatarAccents, avatarPresets, defaultAvatar, detailedArch
 import type { Account, ArchiveDetail, AvatarAppearance, DetailedArchive, SeekerProfile as Profile } from './accountData'
 import { ResumeAutofill } from './ResumeAutofill'
 import { realmWorld } from '../multiplayer/realmWorld'
+import { friendStatus } from './friends'
 
 const StudioAvatar = lazy(() => import('./StudioAvatar'))
 
@@ -84,7 +85,7 @@ function profileProgress(profile: Profile, avatar: AvatarAppearance, visibility:
     skills: list(profile.skills), achievements: list(profile.achievements), leadership: list(profile.leadership), vision: field(profile.aspirations),
     links: list([...profile.links, ...[profile.github, profile.linkedin].filter(has)]),
     avatar: Object.entries(avatar).some(([key, value]) => value !== defaultAvatar[key as keyof AvatarAppearance]) ? 'Complete' : 'Not started',
-    review: visibility === 'published' ? 'Complete' : has(profile.displayName) ? 'Needs review' : 'Not started',
+    review: visibility === 'public' || visibility === 'friends' ? 'Complete' : has(profile.displayName) ? 'Needs review' : 'Not started',
   }
 }
 
@@ -151,6 +152,26 @@ export function SeekerProfile({ account, update, onDirtyChange }: {
     setProfile(previous => previous === next ? saved.profile : previous)
     return saved
   }
+  function publishProfile() {
+    if (account.visibility === 'hidden') { task.setMessage('This profile is hidden by moderation and cannot be published.'); return }
+    if (!profile.displayName.trim()) {
+      openSection(0); task.setMessage('Add a display name before publishing.'); return
+    }
+    if (!window.confirm(account.visibility === 'public' || account.visibility === 'friends' ? 'Update your published portfolio with these changes?' : 'Publish this professional profile in the Online Realm?')) return
+    void task.run(async () => {
+      await save()
+      useAccount(await dataFrom(requireSupabase().rpc('publish_seeker', { p_publish: true })))
+      setPhotos(await listMedia('ascension-photos'))
+    }, account.visibility === 'public' || account.visibility === 'friends' ? 'Published portfolio updated.' : 'Profile published.')
+  }
+  function changeVisibility(value: 'public' | 'friends' | 'private') {
+    if (value !== 'private' && account.visibility === 'private') {
+      task.setMessage('Publish your profile first, then choose who can view it.'); return
+    }
+    void task.run(async () => {
+      useAccount(await dataFrom(requireSupabase().rpc('set_seeker_visibility', { p_visibility: value })))
+    }, value === 'public' ? 'Portfolio is public.' : value === 'friends' ? 'Portfolio is friends-only.' : 'Portfolio is private.')
+  }
   function updateDetails(key: DetailedArchive, index: number, field: keyof ArchiveDetail, value: string) {
     setProfile(previous => {
       const entries = previous[key].map((_, row) => {
@@ -176,7 +197,19 @@ export function SeekerProfile({ account, update, onDirtyChange }: {
         <progress id="studio-progress" value={draftCompleted} max={studioSections.length} />
         <small>{dirty ? `${completed} sections saved · ${draftCompleted} complete in editor` : `${completed} of ${studioSections.length} sections complete`}</small>
       </div>
-      <p className="studio-visibility" data-visibility={account.visibility}>{account.visibility === 'published' ? 'Published' : account.visibility === 'hidden' ? 'Hidden by moderation' : 'Private Draft'}</p>
+      <p className="studio-visibility" data-visibility={account.visibility}>{account.visibility === 'public' ? 'Public' : account.visibility === 'friends' ? 'Friends Only' : account.visibility === 'hidden' ? 'Hidden by moderation' : 'Private Draft'}</p>
+      <label className="studio-visibility-control">Visibility
+        <select value={account.visibility === 'hidden' ? 'private' : account.visibility} disabled={task.busy || account.visibility === 'hidden'}
+          onChange={event => changeVisibility(event.target.value as 'public' | 'friends' | 'private')}>
+          <option value="private">Private — only you</option><option value="friends">Friends Only</option><option value="public">Public — everyone</option>
+        </select>
+      </label>
+      <div className="studio-overview-actions">
+        <button type="button" className="content-button" onClick={() => openSection(studioSections.findIndex(([key]) => key === 'review'))}>Review &amp; Publish</button>
+        <button type="button" className="content-button content-button--primary" disabled={task.busy || account.visibility === 'hidden'} onClick={publishProfile}>
+          {account.visibility === 'public' || account.visibility === 'friends' ? 'Update Published' : 'Publish Profile'}
+        </button>
+      </div>
       <button type="button" className="content-button studio-upload-shortcut" onClick={() => {
         const input = document.getElementById('studio-resume-file')
         input?.scrollIntoView({ block: 'center' }); input?.click()
@@ -273,6 +306,11 @@ export function SeekerProfile({ account, update, onDirtyChange }: {
       </div>}
       {section === 'review' && <><fieldset className="realm-panel">
         <legend>Portfolio Résumé</legend>
+        <label className="realm-field">Portfolio visibility<select value={account.visibility === 'hidden' ? 'private' : account.visibility} disabled={task.busy || account.visibility === 'hidden'}
+          onChange={event => changeVisibility(event.target.value as 'public' | 'friends' | 'private')}>
+          <option value="private">Private — only me</option><option value="friends">Friends Only</option><option value="public">Public — everyone</option>
+        </select></label>
+        <p className="realm-help-copy">Friends Only portfolios are visible only to accepted friends. Changing to Private immediately seals the journey.</p>
         <label className="realm-field">Select a PDF to store with your portfolio<input type="file" accept="application/pdf,.pdf"
           onChange={event => setResumeFile(event.currentTarget.files?.[0])} /></label>
         <div className="realm-actions">
@@ -291,20 +329,15 @@ export function SeekerProfile({ account, update, onDirtyChange }: {
       <div className="realm-actions" id="seeker-settings" tabIndex={-1}>
         <button type="button" className="content-button" onClick={() => setPreview(value => !value)}>{preview ? 'Close Preview' : 'Preview Profile'}</button>
         <a className="content-button" href={`/${account.username}?preview=1`} target="_blank" rel="noreferrer">Preview Saved 3D Draft</a>
-        <button type="button" className="content-button" disabled={task.busy || account.visibility === 'hidden'} onClick={() => {
-          if (!window.confirm('Publish this professional profile in the Online Realm?')) return
-          void task.run(async () => {
-            await save()
-            useAccount(await dataFrom(requireSupabase().rpc('publish_seeker', { p_publish: true })))
-            setPhotos(await listMedia('ascension-photos'))
-          }, 'Profile published.')
-        }}>Publish Profile</button>
-        {account.visibility === 'published' && <button type="button" className="content-button" disabled={task.busy} onClick={() => void task.run(async () => {
+        <button type="button" className="content-button content-button--primary" disabled={task.busy || account.visibility === 'hidden'} onClick={publishProfile}>
+          {account.visibility === 'public' || account.visibility === 'friends' ? 'Update Published' : 'Publish Profile'}
+        </button>
+        {(account.visibility === 'public' || account.visibility === 'friends') && <button type="button" className="content-button" disabled={task.busy} onClick={() => void task.run(async () => {
           useAccount(await dataFrom(requireSupabase().rpc('publish_seeker', { p_publish: false })))
           setPhotos(await listMedia('ascension-photos'))
         }, 'Profile unpublished.')}>Unpublish</button>}
       </div>
-      {account.visibility === 'published' && <div className="realm-actions">
+      {(account.visibility === 'public' || account.visibility === 'friends') && <div className="realm-actions">
         <a className="content-button" href={`/${account.username}`}>Open My Portfolio</a>
         <button type="button" className="content-button" onClick={() => void task.run(async () => {
           await navigator.clipboard.writeText(new URL(`/${account.username}`, location.origin).href)
@@ -334,6 +367,9 @@ export function SeekerProfile({ account, update, onDirtyChange }: {
       <button type="button" className="content-button" disabled={sectionIndex === 0} onClick={() => openSection(sectionIndex - 1)}>Back</button>
       <span role="status">{task.message || (dirty ? 'Unsaved changes' : 'Draft saved')}</span>
       <button className="content-button" disabled={task.busy}>{task.busy ? 'Saving…' : 'Save Draft'}</button>
+      <button type="button" className="content-button content-button--primary studio-publish-action" disabled={task.busy || account.visibility === 'hidden'} onClick={publishProfile}>
+        {account.visibility === 'public' || account.visibility === 'friends' ? 'Update Published' : 'Publish'}
+      </button>
       {sectionIndex < studioSections.length - 1 && <button type="button" className="content-button content-button--primary" onClick={() => openSection(sectionIndex + 1)}>Next</button>}
     </div>
     </form>
@@ -355,18 +391,33 @@ export function MeetSeeker({ id, close }: { id: string; close: () => void }) {
   const [username, setUsername] = useState('')
   const [reason, setReason] = useState('')
   const [reporting, setReporting] = useState(false)
+  const [relationship, setRelationship] = useState('none')
   const [loading, setLoading] = useState(true)
   const task = useTask()
   useEffect(() => {
     let valid = true
-    void dataFrom(requireSupabase().from('seeker_publications').select('data,username').eq('id', id).maybeSingle()).then(result => {
-      if (valid && result) { setProfile(parseProfile(result.data)); setUsername(result.username) }
+    void Promise.all([
+      dataFrom(requireSupabase().from('seeker_publications').select('data,username').eq('id', id).maybeSingle()),
+      friendStatus(id),
+    ]).then(([result, status]) => {
+      if (!valid) return
+      if (result) { setProfile(parseProfile(result.data)); setUsername(result.username) }
+      setRelationship(typeof status.status === 'string' ? status.status : 'none')
     }).catch(() => {}).finally(() => { if (valid) setLoading(false) })
     return () => { valid = false }
   }, [id])
   return <>
     {profile ? <SeekerCard profile={profile} /> : <p role="status">{loading ? 'Opening the profile…' : 'This profile is unavailable.'}</p>}
     <div className="realm-actions"><button className="content-button" type="button" onClick={close}>Close Profile</button>
+      {relationship === 'none' && <button className="content-button content-button--primary" type="button" disabled={task.busy} onClick={() => void task.run(async () => {
+        await dataFrom(requireSupabase().rpc('send_friend_request', { p_subject: id })); setRelationship('outgoing')
+      }, 'Friend request sent.')}>Add Friend</button>}
+      {relationship === 'outgoing' && <button className="quiet-button" type="button" disabled>Request Sent</button>}
+      {relationship === 'incoming' && <button className="content-button" type="button" onClick={close}>Open Friends to Respond</button>}
+      {relationship === 'friends' && <span className="realm-lead">Friends</span>}
+      {relationship === 'blocked' && <button className="quiet-button" type="button" disabled={task.busy} onClick={() => void task.run(async () => {
+        await dataFrom(requireSupabase().rpc('block_seeker', { p_subject: id, p_block: false })); setRelationship('none')
+      }, 'Seeker unblocked.')}>Unblock</button>}
       {username && <><a className="content-button" href={`/${username}`}>View Portfolio Journey</a>
         <button className="content-button" type="button" onClick={() => void task.run(async () => {
           await navigator.clipboard.writeText(new URL(`/${username}`, location.origin).href)

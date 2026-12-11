@@ -6,8 +6,9 @@ import { journey } from '../../state/journey'
 import { useTask } from '../../ui/realmControls'
 import { defaultSettings, getAccount, getSettings, parseAccount } from './accountData'
 import type { Account } from './accountData'
-import { realmAvailableHere, realmUi } from './realmUi'
+import { hasCompletedOnboarding, realmAvailableHere, realmUi } from './realmUi'
 import { MeetSeeker, SeekerProfile } from './SeekerProfile'
+import { FriendsPanel } from './FriendsPanel'
 import './realm.css'
 import './studio.css'
 
@@ -31,6 +32,15 @@ function callback(kind: 'verify' | 'recovery' | 'oauth') {
 function closePanel() {
   entryIntent(false)
   realmUi.setState({ panel: null, target: null })
+}
+
+function nextRealmGoal(account: Account | null) {
+  if (!account?.username) return 'Choose your Seeker username to reserve your portfolio address.'
+  const profile = account.profile
+  if (!profile.displayName || !profile.headline) return 'Start your portfolio with a display name and professional headline.'
+  if (!profile.bio && !profile.resume) return 'Import a résumé or write a short professional summary.'
+  if (account.visibility !== 'public' && account.visibility !== 'friends') return 'Preview your portfolio, then publish it when it feels ready.'
+  return 'Your portfolio is live. Share your unique address with the people you want to reach.'
 }
 
 export default function RealmPortal() {
@@ -96,7 +106,7 @@ export default function RealmPortal() {
       if (!signedIn) setAccount(null)
       void Promise.all([getSettings(), signedIn ? getAccount() : Promise.resolve(null)]).then(([available, currentAccount]) => {
         if (!current || pending !== generation) return
-        setSettings(available); setAccount(currentAccount); setUnavailable(false)
+        setSettings(available); setAccount(currentAccount); realmUi.setState({ realmGoal: nextRealmGoal(currentAccount) }); setUnavailable(false)
       }).catch(() => { if (current && pending === generation) { setUnavailable(true); setAccount(null) } })
         .finally(() => { if (current && pending === generation) setChecking(false) })
     }
@@ -121,6 +131,16 @@ export default function RealmPortal() {
     let valid = true
     void getSettings().then(next => { if (valid) setSettings(next) }).catch(() => {})
     return () => { valid = false }
+  }, [panel, account])
+
+  useEffect(() => {
+    if (panel !== 'account' || !account?.verified || account.suspended) return
+    try {
+      const returnPath = localStorage.getItem('ascension.portfolio-return')
+      if (!returnPath || !returnPath.startsWith('/')) return
+      localStorage.removeItem('ascension.portfolio-return')
+      window.location.assign(returnPath)
+    } catch { /* Continue in the account panel when browser storage is unavailable. */ }
   }, [panel, account])
 
   const needsUsername = Boolean(account?.verified && !account.suspended && !account.username && mode !== 'recovery')
@@ -181,6 +201,7 @@ export default function RealmPortal() {
       const { startOnline } = await import('../multiplayer/onlineRealm')
       await Promise.all([startOnline(account.id), animation])
       realmUi.setState({ identity: { username: account.username, admin: account.role === 'admin' } })
+      if (!hasCompletedOnboarding(account.username)) realmUi.setState({ onboarding: true })
       closePanel()
     } finally {
       window.clearTimeout(timer)
@@ -206,7 +227,7 @@ export default function RealmPortal() {
     if (canLeaveStudio()) closePanel()
   }
   const heading = panel === 'key' ? 'Key of Realms' : panel === 'creator' ? 'The Creator’s Sanctum' :
-    panel === 'profile' ? 'Seeker Studio' : panel === 'meet' ? 'Meet Seeker' : 'Enter the Online Realm'
+    panel === 'profile' ? 'Seeker Studio' : panel === 'meet' ? 'Meet Seekers' : panel === 'friends' ? 'Friends' : panel === 'help' ? 'Help & Controls' : 'Enter the Online Realm'
 
   return <dialog className={`realm-dialog${studio ? ' studio-dialog' : restricted ? ' realm-dialog--wide' : ''}${entering ? ' realm-entry-dialog' : ''}`} ref={dialog} aria-labelledby="realm-title"
     data-reduced-motion={motion === 'reduced' || undefined}
@@ -214,7 +235,7 @@ export default function RealmPortal() {
     <header className="realm-header">
       <div><Crest /><h2 ref={title} tabIndex={-1} id="realm-title">{heading}</h2></div>
       {studio && account && <nav className="studio-top" aria-label="Studio navigation">
-        <a href={`/${account.username}${account.visibility === 'published' ? '' : '?preview=1'}`} target="_blank" rel="noreferrer">My Portfolio</a>
+        <a href={`/${account.username}${account.visibility === 'public' ? '' : '?preview=1'}`} target="_blank" rel="noreferrer">My Portfolio</a>
         <details className="studio-account"><summary>Account</summary><div className="studio-card">
           <p>@{account.username}</p>
           {account.role === 'admin' && <button type="button" className="quiet-button" onClick={() => {
@@ -228,7 +249,7 @@ export default function RealmPortal() {
           }}>Switch to Solo Mode</button>
         </div></details>
       </nav>}
-      {!entering && <button className="content-button" type="button" onClick={dismissPanel}>{studio ? 'Return to Realm' : 'Close'}</button>}
+      {!entering && <button className="content-button" type="button" onClick={dismissPanel}>{studio || (online && panel !== 'account') ? 'Return to Realm' : 'Close'}</button>}
     </header>
     {panel === 'key' && <div className="realm-key-panel">
       <div className="realm-key-seal" aria-hidden="true"><Crest /></div>
@@ -237,6 +258,16 @@ export default function RealmPortal() {
         <button type="button" className="content-button content-button--primary" onClick={() => { entryIntent(true); realmUi.setState({ panel: 'account' }) }}>Unlock Online Realm</button>
         <button type="button" className="content-button" onClick={closePanel}>Continue Solo Journey</button>
       </div>
+    </div>}
+    {panel === 'help' && <div className="realm-help-panel">
+      <p className="realm-lead">You are in a shared courtyard. Walk, look around, and approach a Seeker to meet them.</p>
+      <div className="realm-help-grid">
+        <section className="realm-panel"><h3>Movement</h3><p><kbd>W A S D</kbd> or arrow keys move. Hold <kbd>Shift</kbd> to run. Drag to look and press <kbd>E</kbd> to interact.</p></section>
+        <section className="realm-panel"><h3>Create</h3><p>Open Seeker Studio to import a résumé, complete your archives, rotate your avatar and preview the private draft before publishing.</p><button type="button" className="content-button" onClick={() => realmUi.setState({ panel: 'profile' })}>Build My Portfolio</button></section>
+        <section className="realm-panel"><h3>Share safely</h3><p>Your draft is private until you publish it. Published portfolios use your unique username address and can be opened without signing in.</p></section>
+        <section className="realm-panel"><h3>Need the guide?</h3><p>Replay the short welcome tour whenever you need a reminder.</p><button type="button" className="content-button" onClick={() => { realmUi.setState({ onboarding: true, panel: null }) }}>Replay Welcome Guide</button></section>
+      </div>
+      <div className="realm-actions"><button type="button" className="content-button content-button--primary" onClick={closePanel}>Return to Realm</button></div>
     </div>}
     {entering && <div className={`realm-transit${motion === 'reduced' ? ' realm-transit--still' : ''}`}><div className="realm-transit-ring" aria-hidden="true" />
       <EntranceEffects />
@@ -280,7 +311,7 @@ export default function RealmPortal() {
         void task.run(async () => {
           const updated = parseAccount(await dataFrom(requireSupabase().rpc('claim_seeker_username', { p_username: username })))
           if (updated?.username !== username) throw new Error('Username could not be confirmed.')
-          setAccount(updated)
+          setAccount(updated); realmUi.setState({ realmGoal: nextRealmGoal(updated) })
         })
       }}>
         <h3>Create Your Seeker Identity</h3>
@@ -321,12 +352,15 @@ export default function RealmPortal() {
       {(task.message || confirmed) && <p role="status">{task.message || confirmed}</p>}
     </div>}
     {restricted && !online && <button type="button" className="quiet-button realm-return" onClick={() => realmUi.setState({ panel: 'account' })}>Back to Account</button>}
-    {studio && account && <SeekerProfile key={account.id} account={account} update={setAccount} onDirtyChange={markStudioDirty} />}
+    {studio && account && <SeekerProfile key={account.id} account={account} update={next => { setAccount(next); realmUi.setState({ realmGoal: nextRealmGoal(next) }) }} onDirtyChange={markStudioDirty} />}
     {panel === 'profile' && !studio && <p role="status">Enter the Online Realm to open Seeker Studio.</p>}
     {panel === 'creator' && liveAccount && account.role === 'admin' && <Suspense fallback={<p role="status">Opening the Sanctum…</p>}>
       <CreatorSanctum owner={account.id} />
     </Suspense>}
+    {panel === 'friends' && online && <FriendsPanel close={closePanel} />}
     {restricted && !liveAccount && <p role="status">This account cannot open the selected view.</p>}
-    {panel === 'meet' && target && online && <MeetSeeker id={target} close={closePanel} />}
+    {panel === 'meet' && online && (target ? <MeetSeeker id={target} close={closePanel} /> : <div className="realm-panel realm-meet-empty">
+      <h3>Meet Seekers</h3><p>Walk toward a glowing avatar in the courtyard. Their username will appear when you are close enough to say hello.</p><button type="button" className="content-button" onClick={closePanel}>Return to Realm</button>
+    </div>)}
   </dialog>
 }

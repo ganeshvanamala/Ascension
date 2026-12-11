@@ -5,6 +5,8 @@ import { record, uuidPattern } from '../services/documents'
 import { essences } from './essences'
 import type { PortfolioContent, PortfolioSectionData } from './portfolio'
 
+export type PersonalPortfolioResult = { id: string; portfolio: PortfolioContent } | { accessDenied: 'sign-in' | 'friends'; username: string }
+
 export const usernamePattern = /^[a-z0-9_]{3,30}$/
 
 async function signedSeekerMedia(bucket: 'ascension-photos' | 'ascension-seeker-resumes', path: string, accessToken?: string) {
@@ -20,7 +22,7 @@ async function signedSeekerMedia(bucket: 'ascension-photos' | 'ascension-seeker-
   } catch { return undefined }
 }
 
-export async function loadPersonalPortfolio(username: string, preview: boolean) {
+export async function loadPersonalPortfolio(username: string, preview: boolean): Promise<PersonalPortfolioResult | undefined> {
   if (!supabaseConfig || !usernamePattern.test(username)) return undefined
   let row: Record<string, unknown>
   let photoToken: string | undefined
@@ -31,10 +33,14 @@ export async function loadPersonalPortfolio(username: string, preview: boolean) 
     photoToken = session.access_token
     row = record(await dataFrom(client.rpc('preview_seeker_journey', { p_username: username })))
   } else {
+    const access = record(await dataFrom(requireSupabase().rpc('portfolio_access', { p_username: username })))
+    if (access.found !== true) return undefined
+    if (access.allowed !== true) return { accessDenied: access.requires_auth === true ? 'sign-in' : 'friends', username }
     const { url, key } = supabaseConfig
+    const { data: { session } } = await requireSupabase().auth.getSession()
     const query = new URLSearchParams({ username: `eq.${username}`, select: 'id,data,appearance,updated_at', limit: '1' })
     const response = await fetch(`${url}/rest/v1/seeker_publications?${query}`, {
-      headers: { apikey: key }, cache: 'no-store', signal: AbortSignal.timeout(8000),
+      headers: { apikey: key, ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}) }, cache: 'no-store', signal: AbortSignal.timeout(8000),
     })
     if (!response.ok) throw new Error('Portfolio service unavailable')
     const rows: unknown = await response.json()

@@ -14,7 +14,9 @@ import { createWorldInput } from '../world/input'
 import { useSoundscape } from '../audio/useSoundscape'
 import { refreshPublishedPortfolio } from '../content/publishedPortfolio'
 import { realmUi } from '../features/realm/realmUi'
+import type { RealmPanel } from '../features/realm/realmUi'
 import { OnlineRealmHud } from '../features/realm/OnlineRealmHud'
+import { RealmOnboarding } from '../features/realm/RealmOnboarding'
 import '../features/realm/realm.css'
 
 const JourneyCanvas = lazy(() => import('../scenes/JourneyCanvas'))
@@ -126,6 +128,28 @@ export function App() {
     return () => window.removeEventListener('hashchange', updateRoute)
   }, [])
 
+  useEffect(() => {
+    let previous = realmUi.getState().panel
+    let restoring = false
+    const unsubscribe = realmUi.subscribe(next => {
+      if (!restoring && next.panel && !previous) {
+        history.pushState({ ascensionRealmPanel: next.panel, target: next.target }, '', location.href)
+      }
+      previous = next.panel
+    })
+    const onHistory = (event: PopStateEvent) => {
+      const route = event.state as { ascensionRealmPanel?: string; target?: string | null } | null
+      restoring = true
+      if (route?.ascensionRealmPanel && ['key', 'account', 'creator', 'profile', 'meet', 'help', 'friends'].includes(route.ascensionRealmPanel)) {
+        realmUi.setState({ panel: route.ascensionRealmPanel as RealmPanel, target: route.target ?? null })
+      } else realmUi.setState({ panel: null, target: null })
+      restoring = false
+      previous = realmUi.getState().panel
+    }
+    window.addEventListener('popstate', onHistory)
+    return () => { unsubscribe(); window.removeEventListener('popstate', onHistory) }
+  }, [])
+
   useEffect(() => journey.subscribe((next, previous) => {
     if (next.phase === 'landing' && previous.phase !== 'landing' && realmUi.getState().online) {
       void import('../features/multiplayer/onlineRealm').then(({ stopOnline }) => stopOnline())
@@ -141,6 +165,7 @@ export function App() {
   return <>
     {portfolioOpen ? <PortfolioView fallback={fallback} /> : <Entrance onFailure={openFallback} />}
     <OnlineRealmHud />
+    <RealmOnboarding />
     {panel && <Suspense fallback={null}><RealmPortal /></Suspense>}
   </>
 }

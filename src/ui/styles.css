@@ -632,3 +632,9 @@ h1:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .world, .scene-shading, .entry-button { transition: none; }
 }
+.portfolio-access { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: .8rem; padding: 2rem; text-align: center; color: #f6e5c7; background: radial-gradient(circle at 50% 20%, #3b281a, #120f18 58%, #08070c); }
+.portfolio-access-seal { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border: 1px solid #d2a05a; border-radius: 50%; color: #ffe4a8; font-size: 2rem; box-shadow: 0 0 2rem #d0954d66; }
+.portfolio-access h1 { max-width: 26ch; margin: 0; font: clamp(1.65rem, 5vw, 2.6rem) var(--display); color: #ffe1a8; }
+.portfolio-access p:not(.eyebrow) { max-width: 48ch; margin: 0 0 .4rem; color: #d6c4a8; line-height: 1.6; }
+.portfolio-access :is(.content-button, a.content-button) { min-height: 44px; padding: .65rem 1rem; border: 1px solid #b88a4c; border-radius: .35rem; color: #f8dfb5; background: #201724; text-decoration: none; }
+.portfolio-access .content-button--primary { color: #24150a; background: linear-gradient(125deg, #ffe1a6, #cf913b); }
