@@ -17,6 +17,7 @@ import { realmUi } from '../features/realm/realmUi'
 import type { RealmPanel } from '../features/realm/realmUi'
 import { OnlineRealmHud } from '../features/realm/OnlineRealmHud'
 import { RealmOnboarding } from '../features/realm/RealmOnboarding'
+import { RealmReturnLink } from '../features/realm/RealmReturnLink'
 import '../features/realm/realm.css'
 
 const JourneyCanvas = lazy(() => import('../scenes/JourneyCanvas'))
@@ -112,6 +113,13 @@ export function App() {
     if (['verify','recovery','invite','signup','oauth'].includes(kind) || query.has('code')) {
       realmUi.setState({ panel: 'account', recovery: kind === 'recovery' || kind === 'invite' })
     }
+    if (query.get('realm') === 'return') {
+      try { sessionStorage.setItem('ascension.enter-realm', 'yes') } catch { /* The account panel remains available without session storage. */ }
+      realmUi.setState({ panel: 'account' })
+      query.delete('realm')
+      const clean = `${location.pathname}${query.toString() ? `?${query}` : ''}${location.hash}`
+      history.replaceState(history.state, '', clean)
+    }
   }, [])
 
   useEffect(() => {
@@ -164,6 +172,7 @@ export function App() {
 
   return <>
     {portfolioOpen ? <PortfolioView fallback={fallback} /> : <Entrance onFailure={openFallback} />}
+    <RealmReturnLink />
     <OnlineRealmHud />
     <RealmOnboarding />
     {panel && <Suspense fallback={null}><RealmPortal /></Suspense>}

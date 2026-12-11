@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import { dataFrom, requireSupabase } from '../../lib/supabase'
-import { realmWorld } from '../multiplayer/realmWorld'
+import { realmEmotes, realmWorld } from '../multiplayer/realmWorld'
 import { completeOnboarding, realmUi } from './realmUi'
 import { useTask } from '../../ui/realmControls'
 import { record } from '../../services/documents'
@@ -15,6 +15,7 @@ export function OnlineRealmHud() {
   const count = useStore(realmWorld, state => state.seekers.reduce((total, seeker) => total + Number(!seeker.offline), 1))
   const avatar = useStore(realmWorld, state => state.local)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [emotesOpen, setEmotesOpen] = useState(false)
   const task = useTask()
   useEffect(() => {
     if (!online) return
@@ -51,6 +52,19 @@ export function OnlineRealmHud() {
       }}><span aria-hidden="true">▣</span> My Portfolio</a>
       <button type="button" className="realm-hud-link" onClick={() => openPanel('help')}><span aria-hidden="true">?</span> Help &amp; Controls</button>
     </nav>
+    <div className="realm-emote-dock">
+      <button type="button" className="realm-hud-link realm-emote-toggle" aria-expanded={emotesOpen} aria-controls="realm-emote-palette"
+        onClick={() => setEmotesOpen(open => !open)}><span aria-hidden="true">✦</span> Emotes <small>Share a little mischief</small></button>
+      {emotesOpen && <div className="realm-emote-palette" id="realm-emote-palette" aria-label="Realm emotes">
+        {realmEmotes.map(emote => <button type="button" className="realm-emote-option" key={emote.id} title={emote.label}
+          onClick={() => void import('../multiplayer/onlineRealm').then(({ sendRealmEmote }) => {
+            if (sendRealmEmote(emote.id)) setEmotesOpen(false)
+            else realmUi.setState({ notice: 'Your emote could not reach the Realm. Try again in a moment.' })
+          })}>
+          <span aria-hidden="true">{emote.icon}</span><small>{emote.label}</small>
+        </button>)}
+      </div>}
+    </div>
     <div className="realm-hud-goal"><span>Next step</span><p>{goal}</p></div>
     <details className="realm-hud-account" open={accountOpen} onToggle={event => setAccountOpen(event.currentTarget.open)}>
       <summary><span className="realm-hud-avatar" style={{ backgroundColor: avatar?.cloak }} aria-hidden="true">{identity.username[0]?.toUpperCase()}</span><span>@{identity.username}</span><span aria-hidden="true">⌄</span></summary>

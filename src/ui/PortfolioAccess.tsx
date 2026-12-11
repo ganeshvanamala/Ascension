@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { RealmReturnLink } from '../features/realm/RealmReturnLink'
 
 const returnKey = 'ascension.portfolio-return'
 
@@ -16,6 +17,7 @@ export function PortfolioAccess({ username, signInRequired }: { username: string
     location.assign('/?auth=oauth')
   }
   return <main className="portfolio-access portfolio-view">
+    <RealmReturnLink />
     <div className="portfolio-access-seal" aria-hidden="true">✦</div>
     <p className="eyebrow">A Sealed Journey</p>
     <h1>{signInRequired ? 'This portfolio is protected' : 'This journey is not shared with you yet'}</h1>

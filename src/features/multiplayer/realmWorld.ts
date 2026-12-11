@@ -9,15 +9,40 @@ export const realmKeyRock = { x: -12.3, z: 19, radius: 2.16 }
 
 export type Gait = 'idle' | 'walk' | 'run'
 export type PosePacket = Position & { v: 1; session: string; seq: number; yaw: number; gait: Gait; visible: boolean }
+export const realmEmotes = [
+  { id: 'wave', icon: '👋', label: 'Royal wave', caption: 'Hello!' },
+  { id: 'laugh', icon: '😂', label: 'Laugh', caption: 'Ha ha!' },
+  { id: 'dance', icon: '🕺', label: 'Victory dance', caption: 'Look at me!' },
+  { id: 'cheer', icon: '🎉', label: 'Celebrate', caption: 'Huzzah!' },
+  { id: 'oops', icon: '😵‍💫', label: 'Dizzy', caption: 'Oops!' },
+  { id: 'shrug', icon: '🤷', label: 'Shrug', caption: 'Who, me?' },
+  { id: 'nap', icon: '😴', label: 'Tiny nap', caption: 'AFK-ish' },
+] as const
+export type RealmEmoteId = typeof realmEmotes[number]['id']
+export type RealmEmoteState = { id: RealmEmoteId; at: number }
 export type RealmSeeker = {
   id: string; session?: string; username: string; name: string; avatar: AvatarAppearance; published: boolean; offline: boolean; position?: Position;
 }
 
-export const realmWorld = createStore<{ seekers: readonly RealmSeeker[]; local: AvatarAppearance | null }>(
-  () => ({ seekers: [], local: null }),
+export const realmWorld = createStore<{ seekers: readonly RealmSeeker[]; local: AvatarAppearance | null; localId: string | null; emotes: Readonly<Record<string, RealmEmoteState>> }>(
+  () => ({ seekers: [], local: null, localId: null, emotes: {} }),
 )
 export const remotePoses = new Map<string, { packet: PosePacket; at: number }>()
 export const localPose = { position: { x: 0, y: 0, z: 15 }, yaw: 0, gait: 'idle' as Gait, visible: false }
+
+export function isRealmEmoteId(value: unknown): value is RealmEmoteId {
+  return typeof value === 'string' && realmEmotes.some(emote => emote.id === value)
+}
+
+export function showRealmEmote(userId: string, id: RealmEmoteId) {
+  realmWorld.setState(state => ({ emotes: { ...state.emotes, [userId]: { id, at: performance.now() } } }))
+}
+
+export function readEmote(value: unknown, session: string): RealmEmoteId | null {
+  if (!value || typeof value !== 'object') return null
+  const packet = value as { v?: unknown; session?: unknown; id?: unknown }
+  return packet.v === 1 && packet.session === session && isRealmEmoteId(packet.id) ? packet.id : null
+}
 
 export function realmAvatarSolids(): Solid[] {
   const now = performance.now()

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { placeOffline, readPose } from '../src/features/multiplayer/realmWorld.ts'
+import { placeOffline, readEmote, readPose } from '../src/features/multiplayer/realmWorld.ts'
 import type { RealmSeeker } from '../src/features/multiplayer/realmWorld.ts'
 import { occupies } from '../src/world/collision.ts'
 import { httpsUrl, replaceMedia, storagePaths } from '../src/services/documents.ts'
@@ -16,6 +16,14 @@ test('Realm pose packets are scoped to the server roster session and bounded by 
   assert.equal(readPose({ ...movement, y: 25 }, 'session-a'), null)
   assert.equal(readPose({ ...movement, x: -12.3, z: 19 }, 'session-a'), null)
   assert.equal(readPose({ ...movement, gait: 'teleport' }, 'session-a'), null)
+})
+
+test('Realm emotes accept only known reactions from the current private channel session', () => {
+  const packet = { v: 1, session: 'session-a', id: 'wave' }
+  assert.equal(readEmote(packet, 'session-a'), 'wave')
+  assert.equal(readEmote({ ...packet, id: 'not-an-emote' }, 'session-a'), null)
+  assert.equal(readEmote(packet, 'session-b'), null)
+  assert.equal(readEmote({ ...packet, v: 2 }, 'session-a'), null)
 })
 
 test('offline placements are unique, stable within a session and clear of scenery and the main path', () => {

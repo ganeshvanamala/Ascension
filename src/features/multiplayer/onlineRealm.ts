@@ -4,8 +4,8 @@ import { dataFrom, requireSupabase } from '../../lib/supabase'
 import { record, text, uuidPattern } from '../../services/documents'
 import { getAccount, parseAvatar, parseSettings } from '../realm/accountData'
 import { realmUi } from '../realm/realmUi'
-import { isCourtyard, localPose, placeOffline, readPose, realmWorld, remotePoses } from './realmWorld'
-import type { PosePacket, RealmSeeker } from './realmWorld'
+import { isCourtyard, localPose, placeOffline, readEmote, readPose, realmWorld, remotePoses, showRealmEmote } from './realmWorld'
+import type { PosePacket, RealmEmoteId, RealmSeeker } from './realmWorld'
 
 type Connection = {
   user: string; session: string; presence: RealtimeChannel; sender: RealtimeChannel;
@@ -87,6 +87,10 @@ async function refreshRoster(connection: Connection) {
         const packet = readPose(payload, session)
         if (!packet || (latest && packet.seq <= latest.packet.seq)) return
         remotePoses.set(person.id, { packet, at: now })
+      }).on('broadcast', { event: 'emote' }, ({ payload }) => {
+        if (active !== connection) return
+        const id = readEmote(payload, session)
+        if (id) showRealmEmote(person.id, id)
       }).subscribe()
       connection.receivers.set(person.id, { channel, session })
     }
@@ -147,7 +151,7 @@ export async function startOnline(user: string) {
     }
     active = connection
     localPose.visible = false
-    realmWorld.setState({ local: account.avatar })
+    realmWorld.setState({ local: account.avatar, localId: user, emotes: {} })
     connection.unsubscribe = client.auth.onAuthStateChange((event, next) => {
       if ((event === 'SIGNED_OUT' || next?.user.id !== user) && active === connection) {
         window.setTimeout(() => { if (active === connection) void stopOnline('Your session ended. Solo mode resumed.') }, 0)
@@ -189,7 +193,7 @@ export async function stopOnline(notice = '') {
   const connection = active
   active = null
   realmUi.setState({ online: false, nearby: null, notice })
-  realmWorld.setState({ seekers: [], local: null })
+  realmWorld.setState({ seekers: [], local: null, localId: null, emotes: {} })
   localPose.visible = false
   remotePoses.clear()
   if (!connection) return
@@ -203,4 +207,12 @@ export async function stopOnline(notice = '') {
     ...[connection.presence, connection.sender, ...[...connection.receivers.values()].map(item => item.channel)]
       .map(channel => client.removeChannel(channel)),
   ])
+}
+
+export function sendRealmEmote(id: RealmEmoteId) {
+  const connection = active
+  if (!connection || !connection.subscribed) return false
+  showRealmEmote(connection.user, id)
+  void connection.sender.send({ type: 'broadcast', event: 'emote', payload: { v: 1, session: connection.session, id } }).catch(() => {})
+  return true
 }

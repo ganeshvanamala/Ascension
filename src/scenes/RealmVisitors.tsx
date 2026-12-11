@@ -4,8 +4,8 @@ import { CanvasTexture, Color, DoubleSide, Group, MeshStandardMaterial, Sprite, 
 import { useStore } from 'zustand'
 import { buildLearner } from '../models/learner'
 import { damp, dampAngle } from '../world/playerMotor'
-import { localPose, realmWorld, remotePoses, realmKeyRock } from '../features/multiplayer/realmWorld'
-import type { RealmSeeker } from '../features/multiplayer/realmWorld'
+import { localPose, realmEmotes, realmWorld, remotePoses, realmKeyRock } from '../features/multiplayer/realmWorld'
+import type { RealmEmoteState, RealmSeeker } from '../features/multiplayer/realmWorld'
 import type { AvatarAppearance } from '../features/realm/accountData'
 import { realmUi } from '../features/realm/realmUi'
 import { groundAt } from '../world/collision'
@@ -32,11 +32,31 @@ function makeLabel(name: string) {
   return texture
 }
 
+function makeEmoteLabel(id: RealmEmoteState['id']) {
+  const definition = realmEmotes.find(emote => emote.id === id) ?? realmEmotes[0]
+  const canvas = document.createElement('canvas')
+  canvas.width = 520
+  canvas.height = 156
+  const context = canvas.getContext('2d')
+  if (context) {
+    context.fillStyle = '#160f1ddd'
+    context.beginPath(); context.roundRect(15, 15, 490, 126, 34); context.fill()
+    context.strokeStyle = '#d4a05b'; context.lineWidth = 5; context.stroke()
+    context.textAlign = 'left'; context.textBaseline = 'middle'
+    context.font = '64px "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
+    context.fillText(definition.icon, 42, 78)
+    context.fillStyle = '#ffe6b2'; context.font = '600 32px Georgia'; context.fillText(definition.caption, 132, 73)
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  return texture
+}
+
 type Rig = ReturnType<typeof buildLearner>
 const accent = { gold: '#d3a467', silver: '#b5c4d8', jade: '#5aa595' }
 
-function SeekerFigure({ rig, person, avatar, self = false, preview = false, reduced }: {
-  rig: Rig; person?: RealmSeeker; avatar: AvatarAppearance; self?: boolean; preview?: boolean; reduced: boolean
+function SeekerFigure({ rig, person, avatar, emote, self = false, preview = false, reduced }: {
+  rig: Rig; person?: RealmSeeker; avatar: AvatarAppearance; emote?: RealmEmoteState; self?: boolean; preview?: boolean; reduced: boolean
 }) {
   const group = useRef<Group>(null)
   const arms = useRef<(Group | null)[]>([])
@@ -45,6 +65,7 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
   const shins = useRef<(Group | null)[]>([])
   const chest = useRef<Group>(null)
   const nameSprite = useRef<Sprite>(null)
+  const emoteSprite = useRef<Sprite>(null)
   const mantle = useRef<Group>(null)
   const wasVisible = useRef(false)
   const name = person?.username || person?.name || avatar.name || 'Seeker'
@@ -55,8 +76,10 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
     return { robe, cloak, accent: cloth(accent[avatar.accent]), face: cloth('#0b090e') }
   }, [avatar.robe, avatar.cloak, avatar.accent])
   const label = useMemo(() => makeLabel(name), [name])
+  const emoteLabel = useMemo(() => emote ? makeEmoteLabel(emote.id) : null, [emote?.id])
   useEffect(() => () => { for (const material of Object.values(colors)) material.dispose() }, [colors])
   useEffect(() => () => label.dispose(), [label])
+  useEffect(() => () => emoteLabel?.dispose(), [emoteLabel])
   useFrame(({ clock }, delta) => {
     const root = group.current
     if (!root) return
@@ -79,11 +102,16 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
     const gait = self ? localPose.gait : packet?.gait
     const distance = self || !localPose.visible ? Infinity : Math.hypot(position.x - localPose.position.x, position.z - localPose.position.z)
     if (nameSprite.current) nameSprite.current.visible = distance < 7.5
+    const t = clock.elapsedTime
+    const activeEmote = Boolean(emote && performance.now() - emote.at < 2400)
+    if (emoteSprite.current) {
+      emoteSprite.current.visible = Boolean(activeEmote)
+      if (activeEmote) emoteSprite.current.position.y = 2.68 + (reduced ? 0 : Math.sin(t * 3.6) * 0.06)
+    }
     colors.robe.emissive.set(person?.offline ? '#050407' : avatar.robe)
     colors.robe.emissiveIntensity = person?.offline ? 0.03 : 0.18
     colors.cloak.emissive.set(person?.offline ? '#050407' : avatar.cloak)
     colors.cloak.emissiveIntensity = person?.offline ? 0.02 : 0.12
-    const t = clock.elapsedTime
     const stride = gait === 'run' ? 0.72 : gait === 'walk' ? 0.36 : 0
     const speed = gait === 'run' ? 10 : gait === 'walk' ? 6 : 1.67
     const phase = gait === 'idle' || !gait ? t * speed : t * speed
@@ -99,6 +127,19 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
       if (elbows.current[i]) elbows.current[i]!.rotation.x = (0.12 + (gait === 'run' ? 0.44 : 0.18)) * (0.62 - swing * 0.28)
       if (legs.current[i]) legs.current[i]!.rotation.x = swing * motion
       if (shins.current[i]) shins.current[i]!.rotation.x = -Math.max(0, Math.sin(phase + i * Math.PI)) * motion * (gait === 'run' ? 1.3 : 1.05) - 0.035
+    }
+    if (activeEmote && emote && !reduced) {
+      const elapsed = performance.now() - emote.at
+      const pulse = Math.sin(elapsed / 130)
+      if (emote.id === 'wave' && arms.current[0]) arms.current[0].rotation.z = -0.7 + pulse * 0.18
+      if (emote.id === 'dance') {
+        if (chest.current) chest.current.rotation.z += pulse * 0.14
+        for (let i = 0; i < 2; i++) if (arms.current[i]) arms.current[i]!.rotation.z = (i ? -1 : 1) * (0.32 + pulse * 0.1)
+      }
+      if (emote.id === 'cheer') for (let i = 0; i < 2; i++) if (arms.current[i]) arms.current[i]!.rotation.z = (i ? -1 : 1) * 0.62
+      if (emote.id === 'shrug') for (let i = 0; i < 2; i++) if (arms.current[i]) arms.current[i]!.rotation.z = (i ? -1 : 1) * 0.22
+      if (emote.id === 'oops' && chest.current) chest.current.rotation.z += pulse * 0.08
+      if (emote.id === 'nap' && chest.current) chest.current.rotation.x = 0.18
     }
     if (mantle.current) mantle.current.rotation.x = reduced ? 0 : 0.009 * Math.sin(t * 1.2) + stride * 0.07
   })
@@ -129,6 +170,9 @@ function SeekerFigure({ rig, person, avatar, self = false, preview = false, redu
     </group>
     {!self && <sprite ref={nameSprite} position={[0, 2.48, 0]} scale={[2.8, 0.58, 1]} visible={false}>
       <spriteMaterial map={label} transparent depthWrite={false} toneMapped={false} />
+    </sprite>}
+    {emoteLabel && <sprite ref={emoteSprite} position={[0, 2.68, 0]} scale={[2.35, 0.7, 1]} visible={false}>
+      <spriteMaterial map={emoteLabel} transparent depthWrite={false} toneMapped={false} />
     </sprite>}
   </group>
 }
@@ -188,12 +232,12 @@ export function SeekerPreviewFigure({ avatar }: { avatar: AvatarAppearance }) {
 }
 
 export function RealmVisitors({ reduced }: { reduced: boolean }) {
-  const { seekers, local } = useStore(realmWorld)
+  const { seekers, local, localId, emotes } = useStore(realmWorld)
   const rig = useSeekerRig()
   return <>
     <RegistryBoard seekers={seekers} />
-    {local && <SeekerFigure rig={rig} avatar={local} self reduced={reduced} />}
-    {seekers.map(person => <SeekerFigure key={person.id} rig={rig} person={person} avatar={person.avatar} reduced={reduced} />)}
+    {local && <SeekerFigure rig={rig} avatar={local} emote={localId ? emotes[localId] : undefined} self reduced={reduced} />}
+    {seekers.map(person => <SeekerFigure key={person.id} rig={rig} person={person} avatar={person.avatar} emote={emotes[person.id]} reduced={reduced} />)}
   </>
 }
 

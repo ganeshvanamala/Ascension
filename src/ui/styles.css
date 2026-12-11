@@ -638,3 +638,9 @@ h1:focus { outline: none; }
 .portfolio-access p:not(.eyebrow) { max-width: 48ch; margin: 0 0 .4rem; color: #d6c4a8; line-height: 1.6; }
 .portfolio-access :is(.content-button, a.content-button) { min-height: 44px; padding: .65rem 1rem; border: 1px solid #b88a4c; border-radius: .35rem; color: #f8dfb5; background: #201724; text-decoration: none; }
 .portfolio-access .content-button--primary { color: #24150a; background: linear-gradient(125deg, #ffe1a6, #cf913b); }
+.realm-return-link { position: fixed; z-index: 25; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: inline-flex; align-items: center; gap: .5rem; min-height: 42px; padding: .55rem .85rem; border: 1px solid #c39150; border-radius: 999px; color: #ffe5b1; background: #100c16e8; box-shadow: 0 .45rem 1.25rem #05030899, inset 0 0 1rem #b9793422; font-family: var(--display); font-size: .82rem; text-decoration: none; backdrop-filter: blur(8px); transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+.realm-return-link > span { color: #f6c66f; font-size: 1rem; }
+.realm-return-link:hover, .realm-return-link:focus-visible { border-color: #ffe0a0; background: #3b271ce8; transform: translateY(-2px); outline: none; }
+@media (max-width: 650px) {
+  .realm-return-link { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); min-height: 40px; padding: .48rem .7rem; font-size: .75rem; }
+}
