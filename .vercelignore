@@ -7,7 +7,6 @@ dist
 docs
 tests
 test-results
-supabase
 scripts
 .env*
 AGENTS.md
